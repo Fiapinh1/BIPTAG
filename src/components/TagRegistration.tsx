@@ -154,7 +154,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     const invalid = registrationTagError(tagNumber);
     if (invalid) { setError(invalid); feedbackWarning(); return; }
     const existing = current.records.find((item) => item.tagNumber === tagNumber);
-    if (existing) { setError(`Esta tag já está cadastrada no animal ${existing.animal}. Consulte a aba Cadastros para corrigir.`); feedbackWarning(); return; }
+    if (existing) { setError(`Esta tag já está cadastrada no animal ${existing.animal}. Volte aos cadastros para corrigir.`); feedbackWarning(); return; }
     setError(''); setNotice(''); setSaved(null);
     changeDraft({ tagNumber, animal: current.draft.animal, source });
     animalInput.current?.focus({ preventScroll: true });
@@ -239,17 +239,18 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const pendingReaderAlert = mode === 'bluetooth' && draft.tagNumber ? bluetoothReadingAlert(reader.readError) : null;
   const currentNfcError = mode === 'phone' && error === nfcError ? error : '';
   const pendingNfcAlert = draft.tagNumber ? nfcFeedback(currentNfcError, nfc === 'on') : null;
-  return <section className={`registration-workspace registration-workspace--${mode}`}>
+  const adding = tab === 'register' && mode !== 'choose';
+  return <section className={`registration-workspace registration-workspace--${mode} ${adding ? 'is-adding' : ''}`}>
     <div className="registration-chrome">
     <header className="registration-header">
-      <button className="registration-back" onClick={onHome}><ArrowLeftIcon size={19} /><span>Início</span></button>
-      <div><span>CADASTRO DE TAGS</span><h1>{farm.name}</h1></div>
+      <button className="registration-back" aria-label={adding ? 'Voltar aos cadastros' : 'Início'} onClick={adding ? () => { setTab('list'); setError(''); setNotice(''); } : onHome}><ArrowLeftIcon size={19} /><span>{adding ? 'Voltar' : 'Início'}</span></button>
+      <div><span>{adding ? 'ADICIONAR TAG' : 'CADASTRO DE TAGS'}</span><h1>{farm.name}</h1></div>
       <span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>
     </header>
-    <div className="registration-tabs" role="group" aria-label="Páginas do cadastro">
+    {!adding && <div className="registration-tabs" role="group" aria-label="Páginas do cadastro">
       <button aria-pressed={tab === 'register'} onClick={() => { setTab('register'); setError(''); setNotice(''); }}><PlusIcon size={18} />Cadastrar</button>
       <button aria-pressed={tab === 'list'} onClick={() => { setTab('list'); setError(''); setNotice(''); }}><TagIcon size={18} />Cadastros <span>{records.length}</span></button>
-    </div>
+    </div>}
     </div>
     <div className="registration-body">
       {tab === 'register' ? <>
@@ -285,7 +286,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
           {(draft.tagNumber || draft.animal) && <button type="button" className="registration-text-button" disabled={saving} onClick={() => void clearDraft()}>Limpar leitura atual</button>}
         </form>
         </>}
-        {records.length > 0 && <details className="registration-recent"><summary>Últimos cadastros<span>{records.length}</span><ChevronRightIcon size={18} /></summary><ul>{records.slice(0, 3).map(record => <li key={record.id}><CowIcon size={18} /><span><strong>Animal {record.animal}</strong><small>{record.tagNumber}</small></span><CheckIcon size={17} /></li>)}</ul><button className="registration-text-button" onClick={() => setTab('list')}>Ver todos os cadastros<ChevronRightIcon size={16} /></button></details>}
+        {!adding && records.length > 0 && <details className="registration-recent"><summary>Últimos cadastros<span>{records.length}</span><ChevronRightIcon size={18} /></summary><ul>{records.slice(0, 3).map(record => <li key={record.id}><CowIcon size={18} /><span><strong>Animal {record.animal}</strong><small>{record.tagNumber}</small></span><CheckIcon size={17} /></li>)}</ul><button className="registration-text-button" onClick={() => setTab('list')}>Ver todos os cadastros<ChevronRightIcon size={16} /></button></details>}
       </> : <>
         <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Exporte SmartTag, animal e data em Excel. Para usar no Nedap, importe a planilha pelo sistema da fazenda.</p></ContextHelp><button className="registration-icon-button" aria-label="Exportar cadastros em Excel" disabled={!records.length || saving} onClick={() => { try { exportRegistrationWorkbook(farm, records); } catch { setError('Não foi possível exportar. Tente novamente.'); } }}><DownloadIcon size={20} /><span>Exportar</span></button></div></div>
         <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder="Buscar tag ou animal" value={query} onChange={(event) => setQuery(event.target.value)} /></label>

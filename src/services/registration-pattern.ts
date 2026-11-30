@@ -10,16 +10,17 @@ export function manualPatternError(pattern: SmartTagPattern) {
   return null;
 }
 
-export function parseManualRegistrationTag(value: string, pattern: SmartTagPattern) {
+export function parseManualRegistrationTag(value: string, pattern: SmartTagPattern, inputKind: 'typing' | 'paste' = 'paste') {
   if (value && !/^[\d\s-]+$/.test(value)) throw new Error('Digite ou cole somente o número da SmartTag.');
   const digits = value.replace(/[^0-9]/g, '');
   if (!digits) return '';
-  if (digits.length === pattern.length) {
+  // Typing always edits the suffix. Only an explicit paste can supply a full tag.
+  // Keep excess digits so the field can explain the error without losing input.
+  if (inputKind === 'paste' && digits.length >= pattern.length && digits.startsWith(pattern.prefix)) return digits;
+  if (inputKind === 'paste' && digits.length === pattern.length) {
     if (!digits.startsWith(pattern.prefix)) throw new Error(`A tag deve começar com ${pattern.prefix}. Confira o número completo.`);
     return digits;
   }
-  const remaining = pattern.length - pattern.prefix.length;
-  if (digits.length > remaining) throw new Error(`Informe até ${remaining} dígitos finais ou cole a tag completa com ${pattern.length} dígitos. Nada foi cortado.`);
   return pattern.prefix + digits;
 }
 

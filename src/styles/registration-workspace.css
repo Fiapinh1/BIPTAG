@@ -115,6 +115,16 @@
 .registration-pattern-dialog :is(button, input):focus-visible { outline-color: #278123; }
 .registration-pattern-dialog { --line: #DCE5DE; --brand-bg: #F5F7F6; --muted: #60726A; }
 .registration-pattern-dialog .text-input:focus { outline-color: #278123; }
+.registration-workspace .registration-manual-input.is-overlength,
+.registration-workspace .registration-manual-input.is-overlength:focus-within { border-color: #C04438; box-shadow: 0 0 0 3px #C0443812; }
+.registration-workspace .registration-manual-input.is-overlength .registration-tag-input { color: #AC352B; background: #FFF8F7; }
+.registration-workspace .registration-composed-tag.is-overlength { border-color: #E2B4AE; background: #FFF5F3; }
+.registration-workspace .registration-composed-tag.is-overlength :is(strong, small) { color: #AC352B; }
+.registration-length-error { margin: 0; color: #AC352B; font-size: 12px; line-height: 1.4; }
+.registration-workspace.is-adding .registration-chrome { border-radius: 0 0 18px 18px; }
+.registration-workspace.is-adding .registration-header { padding-block: 10px; }
+.app-shell--registration > .main-content:has(.registration-workspace.is-adding) { scroll-padding-top: calc(80px + env(safe-area-inset-top)); scroll-padding-bottom: 16px; }
+.registration-workspace.is-adding .registration-form input { scroll-margin-block: 12px; }
 @media (max-width: 360px) {
   .registration-workspace .registration-header { gap: 9px; padding-inline: 12px; }
   .registration-workspace .registration-tabs { padding-inline: 12px; }
@@ -132,4 +142,12 @@
   .registration-workspace .audit-reader-standby { padding: 12px; gap: 7px; }
   .registration-workspace :is(.bluetooth-standby__icon, .nfc-standby__icon) { width: 60px; height: 60px; border-radius: 17px; }
   .registration-workspace .nfc-standby__icon > svg { width: 56px; height: 56px; }
+}
+@media (max-height: 520px) {
+  .registration-workspace.is-adding .registration-header { padding-block: 6px; }
+  .registration-workspace.is-adding .registration-header h1 { font-size: 18px; }
+  .registration-workspace.is-adding .registration-header > div > span { font-size: 8px; }
+  .registration-workspace.is-adding .registration-body { padding-block: 8px; gap: 8px; }
+  .registration-workspace.is-adding .registration-panel { gap: 6px; padding: 12px; }
+  .registration-workspace.is-adding .registration-form-title { display: none; }
 }

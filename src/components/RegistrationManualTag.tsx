@@ -17,6 +17,7 @@ export function RegistrationManualTag({ farm, value, disabled, inputRef, onChang
   const suffixLength = pattern.length - pattern.prefix.length;
   const matchesPrefix = !value || value.startsWith(pattern.prefix);
   const suffix = matchesPrefix && pattern.prefix ? value.slice(pattern.prefix.length) : value;
+  const excess = Math.max(0, value.length - pattern.length);
   const [open, setOpen] = useState(false);
   const [prefix, setPrefix] = useState(pattern.prefix);
   const [length, setLength] = useState(String(pattern.length));
@@ -31,8 +32,8 @@ export function RegistrationManualTag({ farm, value, disabled, inputRef, onChang
     } else dialog.current?.close();
   }, [open]);
 
-  function input(value: string) {
-    try { onChange(parseManualRegistrationTag(value, pattern)); }
+  function input(value: string, inputKind: 'typing' | 'paste') {
+    try { onChange(parseManualRegistrationTag(value, pattern, inputKind)); }
     catch (err) { onError(err instanceof Error ? err.message : 'Confira o número da tag.'); }
   }
 
@@ -48,14 +49,15 @@ export function RegistrationManualTag({ farm, value, disabled, inputRef, onChang
 
   return <>
     <div className="registration-manual-pattern"><span><strong>Formato da SmartTag</strong><small>{pattern.length} dígitos no total</small></span><button type="button" disabled={disabled} onClick={() => setOpen(true)} aria-haspopup="dialog"><SlidersIcon size={17} />Padrão manual</button></div>
-    <div className={`registration-manual-input ${pattern.prefix ? 'has-prefix' : ''}`}>
+    <div className={`registration-manual-input ${pattern.prefix ? 'has-prefix' : ''} ${excess ? 'is-overlength' : ''}`}>
     {pattern.prefix && <span className="registration-prefix" aria-label={`Prefixo fixo ${pattern.prefix}`}><small>Início fixo</small><strong>{pattern.prefix}</strong></span>}
     <input ref={inputRef} id="new-registration-tag" className="text-input registration-tag-input" placeholder={pattern.prefix ? `${suffixLength} ${suffixLength === 1 ? 'dígito final' : 'dígitos finais'}` : 'Número completo da tag'}
-      aria-label={pattern.prefix ? 'Dígitos finais da SmartTag' : 'SmartTag'} aria-describedby="registration-manual-hint" inputMode="numeric" pattern={`[0-9]{${suffixLength}}`} maxLength={suffixLength} autoComplete="off" required
-      value={suffix} disabled={disabled} onChange={(event) => input(event.target.value)} onPaste={(event) => { event.preventDefault(); input(event.clipboardData.getData('text')); }} />
+      aria-label={pattern.prefix ? 'Dígitos finais da SmartTag' : 'SmartTag'} aria-invalid={excess ? true : undefined} aria-describedby={`registration-manual-hint${excess ? ' registration-length-error' : ''}`} inputMode="numeric" pattern={`[0-9]{${suffixLength}}`} autoComplete="off" required
+      value={suffix} disabled={disabled} onChange={(event) => input(event.target.value, 'typing')} onPaste={(event) => { event.preventDefault(); input(event.clipboardData.getData('text'), 'paste'); }} />
     </div>
     <div className="registration-manual-help"><small id="registration-manual-hint" className="registration-field-hint">{pattern.prefix ? `${suffixLength} ${suffixLength === 1 ? 'dígito final' : 'dígitos finais'} · prefixo preenchido` : `${pattern.length} dígitos da etiqueta`}</small><ContextHelp title="Digitação manual"><p>{pattern.prefix ? `Digite apenas ${suffixLength === 1 ? 'o dígito final' : `os ${suffixLength} dígitos finais`}. O prefixo já está preenchido.` : `Digite os ${pattern.length} dígitos da etiqueta.`} Você também pode colar a tag completa.</p><p>Em Padrão manual, ajuste o prefixo e a quantidade total de dígitos para esta fazenda. A configuração só se aplica à digitação manual.</p></ContextHelp></div>
-    {value && <div className={`registration-composed-tag ${matchesPrefix && value.length === pattern.length ? 'is-complete' : ''}`}><span>Tag completa</span><strong>{value}</strong><small>{value.length}/{pattern.length} dígitos</small></div>}
+    {excess > 0 && <p id="registration-length-error" className="registration-length-error" role="status">{excess === 1 ? '1 dígito a mais' : `${excess} dígitos a mais`}. O padrão é {pattern.length}.</p>}
+    {value && <div className={`registration-composed-tag ${matchesPrefix && value.length === pattern.length ? 'is-complete' : ''} ${excess ? 'is-overlength' : ''}`}><span>Tag completa</span><strong>{value}</strong><small>{value.length}/{pattern.length} dígitos</small></div>}
     {createPortal(<dialog className="registration-pattern-dialog" ref={dialog} aria-labelledby="registration-pattern-title" onCancel={() => setOpen(false)} onClose={() => setOpen(false)}>
       <form onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void savePattern(); }}>
         <div className="app-modal__header"><h2 id="registration-pattern-title">Padrão do lançamento manual</h2><button className="app-modal__close" type="button" disabled={saving} aria-label="Fechar padrão manual" onClick={() => setOpen(false)}>×</button></div>
