@@ -34,6 +34,10 @@ O tema usa `#122022`, `#149900`, `#25CC00`, `#E8F5E5`, `#F5F7F6` e `#FFFFFF`. Os
 
 ### Conferência com base importada
 
+**Erros de SmartTags** permite buscar pelo brinco do animal ou pela tag completa/dígitos finais. Selecione o cadastro conferindo as duas informações antes de registrar o erro. Animais com vários colares apresentam todas as opções; o erro continua associado à SmartTag selecionada.
+
+Em **Consultar → Animal**, a estrela marca um **animal procurado** pelo brinco e pela fazenda, mesmo sem tag na planilha ou com outro colar. Há uma observação opcional e a data/hora da última conferência confirmada na auditoria aberta. Ao conferir o brinco informado, o aviso aparece antes de concluir o lançamento; é possível indicar **Animal encontrado**, continuar mantendo o aviso ou corrigir o brinco. A marcação não é um erro e não altera contagens, vínculos ou relatórios. Fica salva apenas neste aparelho, inclusive offline, até ser removida ou encerrada. A versão local 8 acrescenta `animalWatches` sem modificar os registros anteriores.
+
 O técnico **não diagnostica o problema no curral**. Ele confirma fatos físicos:
 
 1. Bipar a SmartTag.

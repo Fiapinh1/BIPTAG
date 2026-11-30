@@ -844,7 +844,7 @@ describe('BIPTAG audit rules', () => {
 
     expect(effective[0].effectiveAnimal).toBe('2001');
     expect(rows.actionRows).toContainEqual(expect.arrayContaining(['MOVER TAG', assignments[0].tagNumber, '1001', '2001']));
-    expect(rows.reviewRows).toContainEqual(expect.arrayContaining(['PROBLEMA CONHECIDO', assignments[0].tagNumber]));
+    expect(rows.reviewRows).toContainEqual(expect.arrayContaining(['ERRO DE SMARTTAG', assignments[0].tagNumber]));
   });
 
   it('S. marks not located tags only when pending tags are finalized as missing', async () => {
@@ -1021,7 +1021,7 @@ describe('BIPTAG audit rules', () => {
     const effective = await db.effectiveTagAssignments.where('auditId').equals(AUDIT_ID).toArray();
     const knownIssues = await db.knownIssues.where('auditId').equals(AUDIT_ID).toArray();
     const rows = buildAuditReportRows(audit, records, [], effective, knownIssues, assignments);
-    const knownIssueRow = rows.reviewRows.find((row) => row[0] === 'PROBLEMA CONHECIDO');
+    const knownIssueRow = rows.reviewRows.find((row) => row[0] === 'ERRO DE SMARTTAG');
 
     expect(knownIssueRow?.[4]).not.toBe('INVESTIGAR');
     expect(finalResultRow(rows, assignments[0].tagNumber)?.acaoNoNedap).toBe('NENHUMA');

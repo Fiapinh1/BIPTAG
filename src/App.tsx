@@ -13,6 +13,8 @@ import { AuditReadModePicker, AuditReaderStandby, type AuditReadMode } from './c
 import { AuditConferenceHistory } from './components/BluetoothAuditStandby';
 import { AuditReviewHeader } from './components/AuditReviewHeader';
 import { ContextHelp } from './components/ContextHelp';
+import { AnimalWatchAlert, AnimalWatchLookup } from './components/AnimalWatchLookup';
+import { KnownIssueTagPicker } from './components/KnownIssueTagPicker';
 import { AuditScanSummary } from './components/AuditScanSummary';
 import { AuditResultCard } from './components/AuditResultCard';
 import { ImportValidationIssues } from './components/ImportValidationIssues';
@@ -54,7 +56,8 @@ import {
 } from './icons/Icons';
 import { parseNedapWorkbook, exportAuditWorkbook, validateSmartTag, buildAuditWhatsAppText } from './services/excel';
 import { knownIssueActionLabel, knownIssueLabel, operationalActionLabel, readingSourceLabel, statusLabel } from './services/audit-labels';
-import { composeKnownIssueTag, knownIssueTagError } from './services/known-issues';
+import { composeKnownIssueTag, emptyKnownIssueSelection, knownIssueTagError, type KnownIssueSelection } from './services/known-issues';
+import { getAnimalWatch, markAnimalFound } from './services/animal-watches';
 import { feedbackCorrect, feedbackWarning, primeFeedbackAudio } from './services/feedback';
 import { useHHR5000, type HHR5000Reader } from './hooks/useHHR5000';
 import { isWebNfcSupported, startNfcReader } from './services/nfc';
@@ -78,6 +81,7 @@ import {
 } from './services/audit-engine';
 import type {
   Audit,
+  AnimalWatch,
   AuditRecord,
   EffectiveTagAssignment,
   ImportIssue,
@@ -539,7 +543,7 @@ function App() {
   }
 
   const auditNavActive = Boolean(selectedAudit) && !['import', 'settings', 'registration'].includes(view);
-  const viewTitles: Record<View, string> = { home: selectedAudit ? 'Resumo da fazenda' : 'Fazendas', import: 'Nova auditoria', audit: 'Conferência', lookup: 'Consulta', issues: 'Revisão', knownIssues: 'Problemas conhecidos', settings: 'Configurações', registration: 'Cadastro de tags' };
+  const viewTitles: Record<View, string> = { home: selectedAudit ? 'Resumo da fazenda' : 'Fazendas', import: 'Nova auditoria', audit: 'Conferência', lookup: 'Consulta', issues: 'Revisão', knownIssues: 'Erros de SmartTags', settings: 'Configurações', registration: 'Cadastro de tags' };
   const backView = view === 'settings' ? settingsReturnView : 'home';
 
   async function navigate(next: View, allFarms = false) {
@@ -985,6 +989,8 @@ function LookupView({ audit, onNeedImport }: { audit: Audit | null; onNeedImport
           {searchValue && <button className="button button--ghost" onClick={() => setSearchValue('')}>Limpar</button>}
         </div>
 
+        {lookupMode === 'animal' && <AnimalWatchLookup key={audit.id} farmName={audit.farmName} animal={normalizedSearch} records={records} onSelectAnimal={animal => setSearchValue(animal)} />}
+
         {!lookupResult && (
           <div className="animal-lookup-empty animal-lookup-empty--idle">
             <ScanIcon size={24} />
@@ -1055,7 +1061,8 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
   const prepTitleRef = useRef<HTMLHeadingElement>(null);
   const prepBodyRef = useRef<HTMLDivElement>(null);
   const [draggingFile, setDraggingFile] = useState(false);
-  const [knownIssueTag, setKnownIssueTag] = useState('');
+  const [knownIssueSelection, setKnownIssueSelection] = useState<KnownIssueSelection>(emptyKnownIssueSelection);
+  const knownIssueTag = knownIssueSelection.tagNumber;
   const [knownIssueType, setKnownIssueType] = useState<KnownIssueType>('reversed_collar');
   const [knownIssueNote, setKnownIssueNote] = useState('');
   const [knownIssueDrafts, setKnownIssueDrafts] = useState<KnownIssueDraft[]>([]);
@@ -1081,7 +1088,7 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
     setPatternConfirmed(false);
     setPrepStep('summary');
     setKnownIssueDrafts([]);
-    setKnownIssueTag('');
+    setKnownIssueSelection(emptyKnownIssueSelection());
     setKnownIssueNote('');
     setError(null);
     if (!selected) return;
@@ -1118,9 +1125,8 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
   }
 
   const issuePattern = patternDraft ?? preview?.pattern ?? null;
-  const knownIssuePrefix = issuePattern?.prefix ?? '';
   const knownIssueExpectedLength = issuePattern?.length ?? MAX_SMARTTAG_DIGITS;
-  const knownIssueRestLength = Math.max(knownIssueExpectedLength - knownIssuePrefix.length, 0);
+  const knownIssueRestLength = Math.max(knownIssueExpectedLength - (issuePattern?.prefix.length ?? 0), 0);
   const knownIssuePreview = composeKnownIssueTag(knownIssueTag, issuePattern);
 
   function addKnownIssueDraft() {
@@ -1144,7 +1150,7 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
       }
       return [nextDraft, ...current];
     });
-    setKnownIssueTag('');
+    setKnownIssueSelection(emptyKnownIssueSelection());
     setKnownIssueNote('');
     setError(null);
   }
@@ -1178,13 +1184,13 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
 
   async function saveImport() {
     if (!file || !preview || !farmName.trim() || !patternConfirmed || prepStep !== 'alerts' || busy) return;
-    if (knownIssueTag.trim() || knownIssueNote.trim()) {
-      setError('Há um problema em preenchimento. Toque em “Adicionar problema” ou limpe os campos antes de continuar.');
+    if (knownIssueSelection.query.trim() || knownIssueNote.trim()) {
+      setError('Há um erro em preenchimento. Toque em “Adicionar erro” ou limpe os campos antes de continuar.');
       return;
     }
     const invalidDraft = knownIssueDrafts.find((issue) => knownIssueTagError(issue.tagNumber, preview.assignments, preview.pattern));
     if (invalidDraft) {
-      setError(`A SmartTag ${invalidDraft.tagNumber} não é válida para esta base. Remova o problema ou revise o padrão antes de continuar.`);
+      setError(`A SmartTag ${invalidDraft.tagNumber} não é válida para esta base. Remova o erro ou revise o padrão antes de continuar.`);
       return;
     }
     setError(null);
@@ -1312,7 +1318,7 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
                   ? 'Confira o resumo da planilha. Ao iniciar, vamos confirmar o padrão e preparar os alertas.'
                   : prepStep === 'pattern'
                     ? 'Confira o prefixo e o total de dígitos das tags da planilha antes de continuar.'
-                    : 'Cadastre os problemas já conhecidos. Se não houver nenhum, pode entrar na conferência.'}
+                    : 'Registre os erros de SmartTags. Se não houver nenhum, pode iniciar a conferência.'}
               </p>
               {prepStep === 'summary' && <>
               <section className="import-prep-section import-prep-section--farm">
@@ -1360,23 +1366,18 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
               <div className="import-prep-pattern-summary"><CheckIcon size={18} /><span>Padrão confirmado: {preview.pattern.prefix || 'sem prefixo'} · {preview.pattern.length} dígitos</span></div>
               <section className="import-prep-section prep-known-issues">
                 <div className="import-prep-title-row">
-                  <div><span className="eyebrow">ANTES DA ORDENHA</span><h3>Problemas conhecidos</h3></div>
+                  <div><span className="eyebrow">ANTES DA ORDENHA</span><h3>Erros de SmartTags</h3></div>
                   <strong>{knownIssueDrafts.length}</strong>
                 </div>
                 <div className="prep-known-issues__form">
-                  <label className="field-label" htmlFor="prep-known-tag">SmartTag da planilha</label>
-                  <div className="tag-compose-input">
-                    {knownIssuePrefix && <span>{knownIssuePrefix}</span>}
-                    <input id="prep-known-tag" className="text-input" inputMode="numeric" disabled={busy} aria-describedby="prep-known-tag-help" placeholder={knownIssueRestLength ? `${knownIssueRestLength} finais` : 'SmartTag'} value={knownIssueTag} onChange={(event) => { setKnownIssueTag(event.target.value.replace(/[^0-9]/g, '')); setError(null); }} />
-                  </div>
-                  <small id="prep-known-tag-help" className="prep-known-issues__help">Use os dígitos finais ou cole a tag completa. Apenas tags válidas da planilha serão aceitas.</small>
-                  <label className="field-label" htmlFor="prep-known-type">Tipo de problema</label>
+                  <KnownIssueTagPicker assignments={preview.assignments} pattern={issuePattern} selection={knownIssueSelection} disabled={busy} onChange={selection => { setKnownIssueSelection(selection); setError(null); }} />
+                  <label className="field-label" htmlFor="prep-known-type">Tipo de erro</label>
                   <select id="prep-known-type" className="text-input" disabled={busy} value={knownIssueType} onChange={(event) => setKnownIssueType(event.target.value as KnownIssueType)}>
                     {KNOWN_ISSUE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </select>
                   <label className="field-label" htmlFor="prep-known-note">Observação opcional</label>
                   <input id="prep-known-note" className="text-input" disabled={busy} placeholder="Ex.: conferir posição do colar" value={knownIssueNote} onChange={(event) => setKnownIssueNote(event.target.value)} />
-                  <button className="button button--secondary button--full" disabled={busy} onClick={addKnownIssueDraft}>Adicionar problema</button>
+                  <button className="button button--secondary button--full" disabled={busy || !knownIssueSelection.tagNumber} onClick={addKnownIssueDraft}>Adicionar erro</button>
                   {error && <div className="alert alert--danger" role="alert"><IssuesIcon /> <span>{error}</span></div>}
                 </div>
                 {knownIssueDrafts.length > 0 ? (
@@ -1389,7 +1390,7 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
                           <span>{issue.tagNumber}</span>
                           {issue.note && <small>{issue.note}</small>}
                         </div>
-                        <button type="button" disabled={busy} onClick={() => removeKnownIssueDraft(issue.id)} aria-label="Remover problema">×</button>
+                        <button type="button" disabled={busy} onClick={() => removeKnownIssueDraft(issue.id)} aria-label="Remover erro">×</button>
                       </div>
                     ))}
                   </div>
@@ -1405,7 +1406,7 @@ function ImportView({ onCreated, embedded = false }: { onCreated: (auditId: stri
               {prepStep === 'summary' && <>
               <div className="summary-strip">
                 <span><CheckIcon /> Estrutura Nedap reconhecida</span>
-                <span>{preview.stats.duplicateTags} duplicadas · {preview.issues.length} alertas · {knownIssueDrafts.length} conhecidos</span>
+                <span>{preview.stats.duplicateTags} duplicadas · {preview.issues.length} alertas · {knownIssueDrafts.length} erros de SmartTags</span>
               </div>
               <button className="button button--primary button--full button--large" disabled={!farmName.trim() || busy} onClick={() => goToPrepStep('pattern')}>
                 Iniciar auditoria
@@ -1440,20 +1441,19 @@ function KnownIssuesView({
     [audit?.id],
     [] as KnownIssue[]
   );
-  const [tagNumber, setTagNumber] = useState('');
+  const assignments = useLiveQuery(() => audit ? db.tagAssignments.where('auditId').equals(audit.id).toArray() : Promise.resolve<TagAssignment[]>([]), [audit?.id], [] as TagAssignment[]);
+  const [tagSelection, setTagSelection] = useState<KnownIssueSelection>(emptyKnownIssueSelection);
+  const tagNumber = tagSelection.tagNumber;
   const [type, setType] = useState<KnownIssueType>('never_sent_data');
   const [note, setNote] = useState('');
   const [filter, setFilter] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const issuePrefix = audit?.tagPattern?.prefix ?? '';
-  const issueExpectedLength = audit?.tagPattern?.length ?? MAX_SMARTTAG_DIGITS;
-  const issueRestLength = Math.max(issueExpectedLength - issuePrefix.length, 0);
   const composedKnownIssueTag = composeKnownIssueTag(tagNumber, audit?.tagPattern);
 
   if (!audit) {
     return (
       <section className="page page--centered">
-        <EmptyState icon={<IssuesIcon size={42} />} title="Sem auditoria" text="Importe uma base antes de cadastrar problemas com SmartTag." action={<button className="button button--primary" onClick={onNeedImport}>Importar planilha</button>} />
+        <EmptyState icon={<IssuesIcon size={42} />} title="Sem auditoria" text="Importe uma base antes de cadastrar erros de SmartTags." action={<button className="button button--primary" onClick={onNeedImport}>Importar planilha</button>} />
       </section>
     );
   }
@@ -1465,16 +1465,15 @@ function KnownIssuesView({
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   function resetForm() {
-    setTagNumber('');
+    setTagSelection(emptyKnownIssueSelection());
     setType('never_sent_data');
     setNote('');
     setEditingId(null);
   }
 
   function editKnownIssue(issue: KnownIssue) {
-    const digits = issue.tagNumber.replace(/[^0-9]/g, '');
     setEditingId(issue.id);
-    setTagNumber(issuePrefix && digits.startsWith(issuePrefix) ? digits.slice(issuePrefix.length) : digits);
+    setTagSelection({ mode: 'tag', query: issue.tagNumber, tagNumber: issue.tagNumber });
     setType(issue.type);
     setNote(issue.note ?? '');
     scrollPageToTop('smooth');
@@ -1482,8 +1481,8 @@ function KnownIssuesView({
 
   async function saveKnownIssue() {
     const normalizedTag = composedKnownIssueTag.trim();
-    const assignments = await db.tagAssignments.where('[auditId+tagNumber]').equals([activeAudit.id, normalizedTag]).toArray();
-    const validationError = knownIssueTagError(normalizedTag, assignments, activeAudit.tagPattern);
+    const currentAssignments = await db.tagAssignments.where('[auditId+tagNumber]').equals([activeAudit.id, normalizedTag]).toArray();
+    const validationError = knownIssueTagError(normalizedTag, currentAssignments, activeAudit.tagPattern);
     if (validationError) {
       setToast(validationError);
       return;
@@ -1499,7 +1498,7 @@ function KnownIssuesView({
         updatedAt: now,
         syncStatus: 'pending'
       });
-      setToast('Problema conhecido atualizado.');
+      setToast('Erro de SmartTag atualizado.');
       resetForm();
       return;
     }
@@ -1511,7 +1510,7 @@ function KnownIssuesView({
         updatedAt: now,
         syncStatus: 'pending'
       });
-      setToast('Problema conhecido atualizado para esta tag.');
+      setToast('Erro de SmartTag atualizado para esta tag.');
       resetForm();
       return;
     }
@@ -1526,13 +1525,13 @@ function KnownIssuesView({
       updatedAt: now,
       syncStatus: 'pending'
     });
-    setToast('Problema conhecido cadastrado.');
+    setToast('Erro de SmartTag cadastrado.');
     resetForm();
   }
 
   async function removeKnownIssue(issue: KnownIssue) {
     const ok = await appDialog.confirm({
-      title: 'Remover problema conhecido?',
+      title: 'Remover erro de SmartTag?',
       message: `A tag ${issue.tagNumber} deixara de mostrar aviso automatico durante a leitura.`,
       confirmLabel: 'Remover',
       cancelLabel: 'Cancelar',
@@ -1541,25 +1540,18 @@ function KnownIssuesView({
     if (!ok) return;
     await db.knownIssues.delete(issue.id);
     if (editingId === issue.id) resetForm();
-    setToast('Problema conhecido removido.');
+    setToast('Erro de SmartTag removido.');
   }
 
   return (
-    <section className="page">
+    <section className="page known-issues-page">
       <div className="section-heading">
-        <div>
-          <span className="eyebrow">SMARTTAG</span>
-          <h1>Problemas com SmartTag</h1>
-          <p>Cadastre tags que ja precisam de atencao. Ao bipar, o BIPTAG mostra o aviso e continua a auditoria.</p>
-        </div>
+        <div><span className="eyebrow">SMARTTAG</span><h1>Erros de SmartTags</h1><p>Busque pelo animal ou pela tag.</p></div>
+        <ContextHelp title="Erros de SmartTags"><p>Confira o animal e a SmartTag antes de selecionar o cadastro. O erro pertence à tag escolhida e gera um aviso durante a leitura.</p><p>Para procurar um animal, use a estrela na consulta por brinco.</p></ContextHelp>
       </div>
 
       <div className="form-card known-issue-form">
-        <label className="field-label" htmlFor="known-tag">SmartTag</label>
-        <div className="tag-compose-input">
-          {issuePrefix && <span>{issuePrefix}</span>}
-          <input id="known-tag" className="text-input" inputMode="numeric" placeholder={issueRestLength ? `${issueRestLength} finais` : '9840000...'} value={tagNumber} onChange={(event) => setTagNumber(event.target.value.replace(/[^0-9]/g, ''))} />
-        </div>
+        <KnownIssueTagPicker assignments={assignments} pattern={audit.tagPattern} selection={tagSelection} onChange={setTagSelection} />
 
         <label className="field-label" htmlFor="known-type">Tipo</label>
         <select id="known-type" className="text-input" value={type} onChange={(event) => setType(event.target.value as KnownIssueType)}>
@@ -1569,21 +1561,21 @@ function KnownIssuesView({
         <label className="field-label" htmlFor="known-note">Observacao opcional</label>
         <textarea id="known-note" className="text-input known-issue-note" rows={3} placeholder="Ex.: conferir posicao do colar na proxima passagem" value={note} onChange={(event) => setNote(event.target.value)} />
 
-        <button className="button button--primary button--full" onClick={() => void saveKnownIssue()}>
-          {editingId ? 'Atualizar problema com SmartTag' : 'Adicionar problema com SmartTag'}
+        <button className="button button--primary button--full" disabled={!tagSelection.tagNumber} onClick={() => void saveKnownIssue()}>
+          {editingId ? 'Atualizar erro de SmartTag' : 'Adicionar erro de SmartTag'}
         </button>
         {editingId && <button className="button button--ghost button--full" onClick={resetForm}>Cancelar edicao</button>}
       </div>
 
       <div className="section-heading section-heading--compact">
-        <div><span className="eyebrow">LISTA</span><h2>{knownIssues.length} problemas de SmartTag</h2></div>
+        <div><span className="eyebrow">LISTA</span><h2>{knownIssues.length} {knownIssues.length === 1 ? 'erro de SmartTag' : 'erros de SmartTags'}</h2></div>
       </div>
       <input className="text-input" inputMode="numeric" placeholder="Filtrar por tag" value={filter} onChange={(event) => setFilter(event.target.value.replace(/[^0-9]/g, ''))} />
 
       <div className="issue-list">
         {visibleIssues.length ? visibleIssues.map((issue) => (
-          <KnownIssueCard key={issue.id} issue={issue} onEdit={editKnownIssue} onRemove={(item) => void removeKnownIssue(item)} />
-        )) : <p className="muted-block">Nenhum problema de SmartTag cadastrado.</p>}
+          <KnownIssueCard key={issue.id} issue={issue} animal={Array.from(new Set(assignments.filter(item => item.tagNumber === issue.tagNumber).map(item => item.expectedAnimal).filter(Boolean))).join(', ') || null} onEdit={editKnownIssue} onRemove={(item) => void removeKnownIssue(item)} />
+        )) : <p className="muted-block">Nenhum erro de SmartTag cadastrado.</p>}
       </div>
     </section>
   );
@@ -1591,10 +1583,12 @@ function KnownIssuesView({
 
 function KnownIssueCard({
   issue,
+  animal,
   onEdit,
   onRemove
 }: {
   issue: KnownIssue;
+  animal?: string | null;
   onEdit?: (issue: KnownIssue) => void;
   onRemove?: (issue: KnownIssue) => void;
 }) {
@@ -1604,6 +1598,7 @@ function KnownIssueCard({
       <div className="review-card__body">
         <strong>{knownIssueLabel(issue.type)}</strong>
         <span>Tag {issue.tagNumber}</span>
+        {animal !== undefined && <span>Animal na planilha: {animal || 'Sem vínculo'}</span>}
         <div className="review-card__meta">
           <small>Acao sugerida: {knownIssueActionLabel(issue.type)}</small>
           <small>Atualizado: {formatDate(issue.updatedAt)}</small>
@@ -1666,6 +1661,7 @@ function AuditView({
   const [correctionConfirming, setCorrectionConfirming] = useState(false);
   const [showCorrectOptions, setShowCorrectOptions] = useState(false);
   const [dismissedAttentionKey, setDismissedAttentionKey] = useState<string | null>(null);
+  const [animalWatchAlert, setAnimalWatchAlert] = useState<{ watch: AnimalWatch; action: 'reading' | 'correction' } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const stopReader = useRef<null | (() => void)>(null);
   const lastRead = useRef<{ tag: string; at: number } | null>(null);
@@ -1899,13 +1895,32 @@ function AuditView({
     }
   }
 
-  async function evaluateObserved() {
+  async function pauseForWatchedAnimal(animal: string, action: 'reading' | 'correction') {
+    const watch = await getAnimalWatch(activeAudit.farmName, animal);
+    if (watch?.status !== 'looking') return false;
+    setAnimalWatchAlert({ watch, action });
+    feedbackWarning();
+    return true;
+  }
+
+  async function continueWatchedAnimal(found: boolean) {
+    if (!animalWatchAlert) return;
+    if (found) await markAnimalFound(animalWatchAlert.watch.id);
+    const action = animalWatchAlert.action;
+    setAnimalWatchAlert(null);
+    if (action === 'correction') await confirmCorrection(true);
+    else await evaluateObserved(true);
+  }
+
+  async function evaluateObserved(skipAnimalWatch = false) {
     if (!scan) return;
     const observed = observedAnimal.trim() || null;
     if (!observed) {
       setToast('Digite o brinco visto ou escolha Tag sem animal / Não consegui confirmar.');
       return;
     }
+
+    if (!skipAnimalWatch && await pauseForWatchedAnimal(observed, 'reading')) return;
 
     const status = await classifyReading(activeAudit.id, scan.tagNumber, scan.assignment, observed);
     if (status === 'correct') {
@@ -2250,13 +2265,15 @@ function AuditView({
     setCorrectionConfirming(false);
   }
 
-  async function confirmCorrection() {
+  async function confirmCorrection(skipAnimalWatch = false) {
     if (!correctionTarget) return;
     const observed = correctionDraft.replace(/[^0-9A-Za-z_-]/g, '').trim();
     if (!observed) {
       setToast('Digite o número correto do brinco.');
       return;
     }
+
+    if (!skipAnimalWatch && await pauseForWatchedAnimal(observed, 'correction')) return;
 
     const assignment = await db.tagAssignments.where('[auditId+tagNumber]').equals([activeAudit.id, correctionTarget.tagNumber]).first();
     const corrected = await correctConfirmedReading({
@@ -2323,7 +2340,7 @@ function AuditView({
       ? {
           key: `known-${scan.tagNumber}-${scan.knownIssue.id}-${scan.related.message ?? ''}`,
           icon: <IssuesIcon size={42} />,
-          eyebrow: 'PROBLEMA CONHECIDO',
+          eyebrow: 'ERRO DE SMARTTAG',
           title: knownIssueLabel(scan.knownIssue.type),
           message: `Ação sugerida: ${knownIssueActionLabel(scan.knownIssue.type)}. ${scan.knownIssue.note ?? 'Continue a auditoria com atenção.'}${scan.related.message ? ` Ocorrência relacionada: ${scan.related.message}` : ''}`
         }
@@ -2640,6 +2657,8 @@ function AuditView({
           </div>
         </div>
       )}
+
+      {animalWatchAlert && <AnimalWatchAlert watch={animalWatchAlert.watch} busy={savingReading} knownError={scan?.knownIssue ? `Erro de SmartTag: ${knownIssueLabel(scan.knownIssue.type)}${scan.knownIssue.note ? ` — ${scan.knownIssue.note}` : ''}` : undefined} onContinue={found => void runFieldSave(() => continueWatchedAnimal(found))} onCorrect={() => { const correcting = animalWatchAlert.action === 'correction'; setAnimalWatchAlert(null); if (correcting) setCorrectionConfirming(false); else focusObservedInput(); }} />}
 
       {correctionTarget && (
         <div className="app-modal" role="dialog" aria-modal="true" aria-labelledby="correction-modal-title">
@@ -3088,8 +3107,8 @@ function IssuesView({
           {missingTagRows.length > 0 && <TagReadOnlyList label="Tags não localizadas" rows={missingTagRows} />}
         </ReviewSection>
 
-        <ReviewSection eyebrow="CONHECIDOS" title="Problemas conhecidos" emptyText="Nenhum problema conhecido cadastrado.">
-          {knownIssues.map((issue) => <KnownIssueCard key={issue.id} issue={issue} />)}
+        <ReviewSection eyebrow="CONHECIDOS" title="Erros de SmartTags" emptyText="Nenhum erro de SmartTag cadastrado.">
+          {knownIssues.map((issue) => <KnownIssueCard key={issue.id} issue={issue} animal={Array.from(new Set(assignments.filter(item => item.tagNumber === issue.tagNumber).map(item => item.expectedAnimal).filter(Boolean))).join(', ') || null} />)}
         </ReviewSection>
 
         <ReviewSection eyebrow="OUTRAS" title="Outras investigacoes" emptyText="Nenhuma outra investigacao registrada.">

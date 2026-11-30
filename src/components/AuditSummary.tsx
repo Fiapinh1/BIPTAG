@@ -30,7 +30,7 @@ export function AuditSummary({ audit, metrics, assignments, knownIssueCount, onB
       <button className="button button--primary button--full audit-summary__continue" onClick={finished ? onReview : onContinue}>{finished ? <ReportIcon size={21} /> : <ScanIcon size={21} />}<span>{finished ? 'Ver revisão' : metrics.readCount || metrics.auditedUnique ? 'Continuar conferência' : 'Iniciar conferência'}</span><ChevronRightIcon size={18} /></button>
       {!finished && <div className="audit-summary__actions">{!paused && <button onClick={onPause}><PauseIcon size={16} />Pausar</button>}<button onClick={onFinish}><CheckIcon size={16} />Finalizar auditoria</button></div>}
     </section>
-    <button className="audit-summary__alerts" onClick={onKnownIssues}><IssuesIcon size={19} /><span>Problemas conhecidos</span><strong>{knownIssueCount}</strong><ChevronRightIcon size={17} /></button>
+    <button className="audit-summary__alerts" onClick={onKnownIssues}><IssuesIcon size={19} /><span>Erros de SmartTags</span><strong>{knownIssueCount}</strong><ChevronRightIcon size={17} /></button>
     <section className="audit-summary__base" aria-labelledby="imported-tags-title"><div className="audit-summary__list-heading"><h2 id="imported-tags-title">Tags da planilha</h2><span>Somente visualização</span></div><TagReadOnlyList label="Tags da planilha" source={audit.sourceFileName} showSourceIcon rows={assignments.map((row) => ({ id: row.id, tagNumber: row.tagNumber, animal: row.expectedAnimal, validationStatus: row.validationStatus }))} /></section>
   </section>;
 }

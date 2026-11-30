@@ -443,7 +443,7 @@ function statusFillColor(status: string) {
   if (['MOVER', 'VINCULAR', 'NOVA', 'SUBSTITUIR', 'CADASTRAR TAG', 'VINCULAR TAG', 'MOVER TAG', 'SUBSTITUIR TAG'].includes(status)) return 'E8F0F7';
   if (['TROCA', 'TROCAR TAGS', 'POSSIVEL ERRO CADASTRO', 'CADASTRO SUSPEITO', 'CORRIGIR TAG'].includes(status)) return 'F8E8D8';
   if (['SEM ANIMAL', 'TAG FORA DE USO', 'REMOVER VINCULO', 'CADASTRO INVALIDO'].includes(status)) return 'F8E1DE';
-  if (['ANIMAL SEM BRINCO', 'TAG NAO LOCALIZADA', 'ALERTA', 'PROBLEMA CONHECIDO', 'PENDENCIA', 'NAO CONFIRMADA', 'VERIFICAR NAO LOCALIZADA'].includes(status)) return 'FFF0C2';
+  if (['ANIMAL SEM BRINCO', 'TAG NAO LOCALIZADA', 'ALERTA', 'ERRO DE SMARTTAG', 'PENDENCIA', 'NAO CONFIRMADA', 'VERIFICAR NAO LOCALIZADA'].includes(status)) return 'FFF0C2';
   return '';
 }
 
@@ -899,7 +899,7 @@ export function buildAuditReportRows(
     );
   }
   for (const issue of knownIssues) {
-    pushReview('PROBLEMA CONHECIDO', blank(issue.tagNumber), '', knownIssueLabel(issue.type), knownIssueSuggestedAction(issue), blank(issue.note));
+    pushReview('ERRO DE SMARTTAG', blank(issue.tagNumber), '', knownIssueLabel(issue.type), knownIssueSuggestedAction(issue), blank(issue.note));
   }
   for (const issue of issues.filter((item) => ['possible_typo', 'suspicious_tag', 'invalid_tag'].includes(item.type))) {
     pushReview('CADASTRO SUSPEITO', blank(issue.tagNumber), blank(issue.animal), blank(issue.detail), 'REVISAR CADASTRO');
@@ -972,7 +972,7 @@ export function buildAuditReportRows(
     })
     .map((state) => {
       const effective = effectiveByTag.get(state.tagNumber);
-      const knownAlerts = (knownIssuesByTag.get(state.tagNumber) ?? []).map((issue) => `PROBLEMA CONHECIDO: ${knownIssueLabel(issue.type)}${issue.note ? ` - ${issue.note}` : ''}`);
+      const knownAlerts = (knownIssuesByTag.get(state.tagNumber) ?? []).map((issue) => `ERRO DE SMARTTAG: ${knownIssueLabel(issue.type)}${issue.note ? ` - ${issue.note}` : ''}`);
       const importAlerts = (importIssuesByTag.get(state.tagNumber) ?? []).map((issue) => issue.detail);
       const unresolvedAnimalWithoutEarTag = animalWithoutEarTagByTag.has(state.tagNumber) && hasPhysicalEvidence(state) ? 'ANIMAL SEM BRINCO REGISTRADO DEPOIS DA ULTIMA EVIDENCIA FISICA' : '';
       const alert = formatIssueList([...knownAlerts, ...importAlerts, unresolvedAnimalWithoutEarTag]);
@@ -1230,7 +1230,7 @@ function buildAuditReportRowsLegacy(
   for (const record of current.filter((item) => item.status === 'animal_without_ear_tag')) {
     reviewRows.push(['ANIMAL SEM BRINCO', blank(record.tagNumber), blank(record.expectedAnimal), blank(record.note ?? record.actionNote), '', 'REGISTRADO']);
   }
-  for (const issue of knownIssues) reviewRows.push(['PROBLEMA CONHECIDO', blank(issue.tagNumber), '', blank(issue.note), '', 'INVESTIGAR']);
+  for (const issue of knownIssues) reviewRows.push(['ERRO DE SMARTTAG', blank(issue.tagNumber), '', blank(issue.note), '', 'INVESTIGAR']);
   for (const issue of issues.filter((item) => ['possible_typo', 'suspicious_tag', 'invalid_tag'].includes(item.type))) reviewRows.push(['CADASTRO SUSPEITO', blank(issue.tagNumber), blank(issue.animal), blank(issue.detail), '', 'INVESTIGAR']);
 
   const conferenceRows: (string | number)[][] = [

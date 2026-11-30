@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { composeKnownIssueTag, knownIssueTagError } from '../src/services/known-issues';
+import { composeKnownIssueTag, findKnownIssueCandidates, knownIssueTagError } from '../src/services/known-issues';
 import type { SmartTagPattern } from '../src/types/domain';
 
 const pattern: SmartTagPattern = { prefix: '9840000', length: 15, numericOnly: true };
@@ -50,5 +50,26 @@ describe('known issue tags', () => {
     const noPrefix = { ...pattern, prefix: '' };
     expect(composeKnownIssueTag(assignments[0].tagNumber, noPrefix)).toBe(assignments[0].tagNumber);
     expect(knownIssueTagError(assignments[0].tagNumber, assignments, noPrefix)).toBeNull();
+  });
+});
+
+describe('selecting an animal and SmartTag for an error', () => {
+  const rows = [
+    { tagNumber: '984000010514961', expectedAnimal: '1415' },
+    { tagNumber: '984000010514962', expectedAnimal: '1415' },
+    { tagNumber: '984000010514963', expectedAnimal: '14150' },
+    { tagNumber: '984000010514964', expectedAnimal: null }
+  ];
+  it('returns every collar of the exact animal for explicit selection', () => {
+    expect(findKnownIssueCandidates(rows, { mode: 'animal', query: '1415', tagNumber: '' }, pattern)).toEqual(rows.slice(0, 2));
+    expect(findKnownIssueCandidates(rows, { mode: 'animal', query: '141', tagNumber: '' }, pattern)).toEqual([]);
+  });
+  it('finds full tags and suffixes and shows an unlinked collar without inventing an animal', () => {
+    for (const query of ['10514961', '984000010514961']) expect(findKnownIssueCandidates(rows, { mode: 'tag', query, tagNumber: '' }, pattern)).toEqual([rows[0]]);
+    expect(findKnownIssueCandidates(rows, { mode: 'tag', query: '10514964', tagNumber: '' }, pattern)).toEqual([rows[3]]);
+  });
+  it('does not fall back to another identifier when the search is empty or unknown', () => {
+    expect(findKnownIssueCandidates(rows, { mode: 'animal', query: '', tagNumber: '' }, pattern)).toEqual([]);
+    expect(findKnownIssueCandidates(rows, { mode: 'tag', query: '99999999', tagNumber: '' }, pattern)).toEqual([]);
   });
 });

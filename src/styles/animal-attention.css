@@ -1,0 +1,66 @@
+.app-shell .lookup-page { display: grid; align-content: start; gap: 12px; padding-top: 12px; }
+.lookup-page .lookup-heading { padding: 12px; margin: 0; }
+.lookup-page .lookup-heading h1 { margin: 4px 0; font-size: 26px; }
+.lookup-page .lookup-heading p { margin: 0; font-size: 11px; line-height: 1.5; }
+.lookup-page .animal-lookup-card--page { gap: 10px; padding: 12px; }
+.lookup-page .animal-lookup-card--page .animal-lookup-card__header { margin-bottom: 0; }
+.lookup-page .animal-lookup-card__header h2 { font-size: 18px; }
+.lookup-page .animal-lookup-card--page .animal-lookup-card__search { grid-template-columns: minmax(0, 1fr) auto; }
+.lookup-page .animal-lookup-card--page .text-input { min-height: 50px; font-size: 26px; }
+.app-shell .lookup-page .animal-lookup-card__search .button { min-height: 50px; padding-inline: 12px; }
+.animal-watch-card { display: grid; gap: 10px; min-width: 0; padding: 13px; border: 1px solid #DCE5DE; border-radius: 16px; background: #F7F9F7; }
+.animal-watch-card.is-looking { border-color: #B8D7AB; background: #F2F8ED; }
+.animal-watch-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.animal-watch-card__heading > div { display: grid; gap: 3px; min-width: 0; }
+.animal-watch-card__heading > div > span { color: #60726A; font-size: 9px; font-weight: 750; }
+.animal-watch-card__heading strong { color: #19362A; font-size: 22px; overflow-wrap: anywhere; }
+.animal-watch-star { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; min-height: 44px; padding: 9px 10px; border: 1px solid #CEDBCF; border-radius: 12px; color: #477753; background: #FFFFFF; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.animal-watch-star[aria-pressed="true"] { color: #147A09; border-color: #B8D7AB; background: #E8F5E5; }
+.animal-watch-card .animal-watch-card__conference { display: flex; align-items: center; gap: 6px; margin: 0; color: #60726A; font-size: 11px; line-height: 1.5; }
+.animal-watch-card__conference > svg { flex-shrink: 0; color: #267229; }
+.animal-watch-card__note { display: grid; gap: 8px; padding-top: 9px; border-top: 1px solid #DCE5DE; }
+.animal-watch-card__note > p { margin: 0; color: #3B6245; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.animal-watch-card__note > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px; border: 1px solid #CEDBCF; border-radius: 10px; color: #3B6245; background: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.animal-watch-card .animal-watch-card__found { margin: 0; color: #60726A; font-size: 11px; line-height: 1.5; }
+.animal-watch-list { display: grid; gap: 8px; min-width: 0; }
+.animal-watch-list > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.animal-watch-list h3 { display: flex; align-items: center; gap: 7px; margin: 0; color: #3B6245; font-size: 13px; }
+.animal-watch-list h3 > span { padding: 3px 7px; border-radius: 6px; background: #E8F5E5; }
+.animal-watch-list > button { display: grid; grid-template-columns: 18px auto minmax(0, 1fr); align-items: center; gap: 9px; min-height: 48px; padding: 11px; border: 1px solid #DCE5DE; border-radius: 12px; color: #477753; background: #FFFFFF; font: inherit; text-align: left; cursor: pointer; }
+.animal-watch-list > button > span { color: #60726A; font-size: 11px; overflow-wrap: anywhere; }
+.animal-watch-dialog { width: min(420px, calc(100% - 24px)); max-height: calc(var(--app-viewport-height, 100dvh) - 24px); margin: auto; padding: 20px; overflow-y: auto; border: 1px solid #DCE5DE; border-radius: 22px; color: #122022; background: #FFFFFF; box-shadow: 0 20px 70px #12202233; }
+.animal-watch-dialog::backdrop { background: #12202299; backdrop-filter: blur(4px); }
+.animal-watch-dialog > form { display: grid; gap: 12px; }
+.animal-watch-dialog__heading { display: flex; align-items: center; gap: 10px; color: #147A09; }
+.animal-watch-dialog h2 { margin: 0; color: #19362A; font-size: 23px; line-height: 1.2; overflow-wrap: anywhere; }
+.animal-watch-dialog p { margin: 0; color: #60726A; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.animal-watch-dialog label { color: #3B6245; font-size: 12px; font-weight: 750; }
+.animal-watch-dialog .text-input { width: 100%; min-width: 0; padding: 11px; border: 1px solid #CEDBCF; border-radius: 11px; background: #FFFFFF; color: #122022; font: inherit; font-size: 16px; resize: vertical; }
+.app-shell .animal-watch-dialog .button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 46px; padding: 11px; border: 1px solid #CEDBCF; border-radius: 11px; font-size: 12px; line-height: 1.4; box-shadow: none; }
+.app-shell .animal-watch-dialog .button--primary { color: #FFFFFF; border-color: #16731D; background: var(--brand-primary-background); }
+.app-shell .animal-watch-dialog .button--secondary { color: #3B6245; background: #F0F6ED; }
+.app-shell .animal-watch-dialog .animal-watch-remove { color: #A54A42; }
+.animal-watch-dialog--alert { text-align: center; }
+.animal-watch-alert__icon { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; color: #147A09; background: #E8F5E5; }
+.animal-watch-dialog--alert .eyebrow { display: block; margin-bottom: 7px; color: #477753; font-size: 10px; }
+.animal-watch-dialog--alert h2 { margin-bottom: 12px; font-size: clamp(26px, 7vw, 32px); }
+.animal-watch-alert__error { margin-top: 12px; padding: 10px; border: 1px solid #E5D4B3; border-radius: 11px; color: #8B5C0E; background: #FFF8EB; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.animal-watch-alert__actions { display: grid; gap: 8px; margin-top: 18px; }
+.animal-watch-dialog :is(button, textarea):focus-visible { outline: 2px solid #278123; outline-offset: 2px; }
+.known-tag-picker { display: grid; gap: 9px; min-width: 0; }
+.known-tag-picker__modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; border: 1px solid #DCE5DE; border-radius: 13px; background: #F0F3F2; }
+.known-tag-picker__modes > button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 9px; border: 1px solid transparent; border-radius: 9px; color: #60726A; background: transparent; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+.known-tag-picker__modes > button[aria-pressed="true"] { border-color: #B8D7AB; color: #205526; background: #E8F5E5; }
+.known-tag-picker__results { display: grid; gap: 8px; }
+.known-tag-picker__results > p { margin: 0; color: #60726A; font-size: 12px; line-height: 1.5; }
+.known-tag-picker__results > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px; min-width: 0; min-height: 70px; padding: 12px; border: 1px solid #DCE5DE; border-radius: 13px; color: #19362A; background: #FFFFFF; font: inherit; text-align: left; cursor: pointer; }
+.known-tag-picker__results > button[aria-pressed="true"] { border-color: #85B676; background: #F2F8ED; }
+.known-tag-picker__results > button > span { display: grid; gap: 3px; min-width: 0; }
+.known-tag-picker__results > button > span:nth-child(2) { grid-row: 2; }
+.known-tag-picker__results small { color: #60726A; font-size: 10px; }
+.known-tag-picker__results strong { font-size: 14px; overflow-wrap: anywhere; }
+.known-tag-picker__results > button > :last-child { grid-column: 2; grid-row: 1 / 3; color: #477753; }
+.known-tag-picker__results .known-tag-picker__select { font-size: 11px; }
+.app-shell .known-issues-page .section-heading h1 { font-size: clamp(25px, 7vw, 32px); }
+.known-issues-page .known-issue-form { padding: 16px; border-color: #DCE5DE; background: #FFFFFF; }
+@media (max-height: 600px), (max-width: 360px) { .animal-watch-dialog { padding: 15px; } .animal-watch-alert__icon { width: 48px; height: 48px; margin-bottom: 10px; border-radius: 15px; } .animal-watch-alert__actions { gap: 6px; margin-top: 12px; } }

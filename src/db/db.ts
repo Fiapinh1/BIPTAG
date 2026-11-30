@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Audit, AuditRecord, EffectiveTagAssignment, ImportIssue, KnownIssue, TagAssignment } from '../types/domain';
+import type { AnimalWatch, Audit, AuditRecord, EffectiveTagAssignment, ImportIssue, KnownIssue, TagAssignment } from '../types/domain';
 import { generateId } from '../utils/id';
 import type { RegisteredTag, RegistrationFarm } from '../types/registration';
 
@@ -12,6 +12,7 @@ class BiptagDB extends Dexie {
   auditRecords!: EntityTable<AuditRecord, 'id'>;
   importIssues!: EntityTable<ImportIssue, 'id'>;
   knownIssues!: EntityTable<KnownIssue, 'id'>;
+  animalWatches!: EntityTable<AnimalWatch, 'id'>;
 
   constructor() {
     super('biptag-db');
@@ -203,6 +204,10 @@ class BiptagDB extends Dexie {
     this.version(7).stores({
       registrationFarms: 'id, &nameKey, updatedAt',
       registeredTags: 'id, farmId, tagNumber, animal, &[farmId+tagNumber], &[farmId+animal], updatedAt'
+    });
+
+    this.version(8).stores({
+      animalWatches: 'id, farmKey, animal, status, &[farmKey+animal], [farmKey+status]'
     });
   }
 }

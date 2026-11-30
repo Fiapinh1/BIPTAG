@@ -171,6 +171,18 @@ export interface KnownIssue {
   syncStatus: SyncStatus;
 }
 
+export interface AnimalWatch {
+  id: string;
+  farmKey: string;
+  farmName: string;
+  animal: string;
+  note: string | null;
+  status: 'looking' | 'found';
+  createdAt: string;
+  updatedAt: string;
+  foundAt: string | null;
+}
+
 export interface ImportPreview {
   assignments: Omit<TagAssignment, 'id' | 'auditId'>[];
   issues: Omit<ImportIssue, 'id' | 'auditId'>[];
