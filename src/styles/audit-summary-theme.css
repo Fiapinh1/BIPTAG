@@ -22,6 +22,9 @@
 .audit-summary__progress > .audit-summary__result:first-child strong { font-size: 23px; line-height: 1.25; }
 .audit-summary__progress > .audit-summary__result:first-child strong span { font-size: 12px; font-weight: 500; color: #53616A; }
 .audit-summary__progress > .audit-summary__result:first-child > .audit-summary__percent { padding: 4px 9px; border-radius: 20px; color: #21642C; background: #DEF3D5; font-size: 17px; font-weight: 800; white-space: nowrap; }
+.audit-summary__base-progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: -7px; color: #60726A; font-size: 12px; line-height: 1.5; }
+.audit-summary__base-progress strong { color: #3B6245; }
+.audit-summary__extra-count { padding: 3px 8px; border-radius: 7px; color: #3B6245; background: #E8F5E5; font-size: 11px; }
 .app-shell .audit-summary__track { height: 8px; background: #E4E9ED; }
 .app-shell .audit-summary__track > span { background: linear-gradient(90deg, #149900, #1BA20A); }
 .audit-summary__metrics { gap: 0; padding-block: 2px; }

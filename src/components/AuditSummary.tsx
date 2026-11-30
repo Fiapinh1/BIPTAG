@@ -4,7 +4,7 @@ import { TagReadOnlyList } from './TagReadOnlyList';
 
 export function AuditSummary({ audit, metrics, assignments, knownIssueCount, onBack, onContinue, onPause, onFinish, onReview, onKnownIssues }: {
   audit: Audit;
-  metrics: { correct: number; problems: number; auditedUnique: number; pending: number; percent: number };
+  metrics: { correct: number; problems: number; auditedUnique: number; readCount: number; outsideBase: number; pending: number; percent: number };
   assignments: TagAssignment[];
   knownIssueCount: number;
   onBack: () => void;
@@ -23,10 +23,11 @@ export function AuditSummary({ audit, metrics, assignments, knownIssueCount, onB
       <div className="audit-summary__heading"><span className="eyebrow">RESUMO DA FAZENDA</span><h1>{audit.farmName}</h1><span className={`audit-summary__status ${finished ? 'is-finished' : paused ? 'is-paused' : ''}`}>{finished ? <CheckIcon size={14} /> : paused ? <PauseIcon size={14} /> : <span className="audit-summary__status-dot" aria-hidden="true" />}{finished ? 'Finalizada' : paused ? 'Pausada' : 'Em andamento'}</span></div>
     </div>
     <section className="audit-summary__progress" aria-label="Andamento da auditoria">
-      <div className="audit-summary__result"><TagIcon size={23} /><strong>{metrics.auditedUnique} <span>de {audit.validTags ?? audit.totalTags} tags com resultado</span></strong><span className="audit-summary__percent">{metrics.percent}%</span></div>
-      <div className="audit-summary__track" role="progressbar" aria-label="Progresso da conferência" aria-valuenow={metrics.percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${metrics.percent}%` }} /></div>
+      <div className="audit-summary__result"><TagIcon size={23} /><strong>{metrics.readCount} <span>{metrics.readCount === 1 ? 'tag lida' : 'tags lidas'}</span></strong><span className="audit-summary__percent" aria-label={`${metrics.percent}% da planilha`}>{metrics.percent}%</span></div>
+      <div className="audit-summary__base-progress"><span>Planilha: <strong>{metrics.auditedUnique}</strong> de {audit.validTags ?? audit.totalTags}</span>{metrics.outsideBase > 0 && <span className="audit-summary__extra-count">{metrics.outsideBase} fora da planilha</span>}</div>
+      <div className="audit-summary__track" role="progressbar" aria-label="Progresso da planilha" aria-valuenow={metrics.percent} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${metrics.percent}%` }} /></div>
       <div className="audit-summary__metrics"><div><strong><CheckIcon size={21} />{metrics.correct}</strong><span>Corretas</span></div><div><strong><IssuesIcon size={21} />{metrics.problems}</strong><span>Ocorrências</span></div><div><strong><ClockIcon size={21} />{metrics.pending}</strong><span>Restantes</span></div></div>
-      <button className="button button--primary button--full audit-summary__continue" onClick={finished ? onReview : onContinue}>{finished ? <ReportIcon size={21} /> : <ScanIcon size={21} />}<span>{finished ? 'Ver revisão' : metrics.auditedUnique ? 'Continuar conferência' : 'Iniciar conferência'}</span><ChevronRightIcon size={18} /></button>
+      <button className="button button--primary button--full audit-summary__continue" onClick={finished ? onReview : onContinue}>{finished ? <ReportIcon size={21} /> : <ScanIcon size={21} />}<span>{finished ? 'Ver revisão' : metrics.readCount || metrics.auditedUnique ? 'Continuar conferência' : 'Iniciar conferência'}</span><ChevronRightIcon size={18} /></button>
       {!finished && <div className="audit-summary__actions">{!paused && <button onClick={onPause}><PauseIcon size={16} />Pausar</button>}<button onClick={onFinish}><CheckIcon size={16} />Finalizar auditoria</button></div>}
     </section>
     <button className="audit-summary__alerts" onClick={onKnownIssues}><IssuesIcon size={19} /><span>Problemas conhecidos</span><strong>{knownIssueCount}</strong><ChevronRightIcon size={17} /></button>

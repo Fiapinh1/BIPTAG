@@ -470,7 +470,7 @@ describe('Same-animal tag typos and field reading totals', () => {
   });
 
   it('counts ten physical tags while nine exact identifiers match the ten-row base', async () => {
-    const { assignments } = await seedAudit([
+    const { audit, assignments } = await seedAudit([
       { tag: '984000009256954', animal: '751' },
       ...Array.from({ length: 9 }, (_, index) => ({ tag: `98400001000000${index}`, animal: String(100 + index) }))
     ]);
@@ -480,8 +480,34 @@ describe('Same-animal tag typos and field reading totals', () => {
     const effective = await db.effectiveTagAssignments.toArray();
     expect(getFieldReadingProgress(records, effective, 10)).toEqual({ readCount: 10, outsideBase: 1, fieldPercent: 100 });
     expect(effective.filter((item) => item.sourceAssignmentId && item.status !== 'pending')).toHaveLength(9);
+    const report = buildAuditReportRows(audit, records, [], effective, [], assignments);
+    expect(report.metrics).toMatchObject({ fieldReadCount: 10, outsideBaseReadCount: 1, baseResolvedCount: 9, totalValid: 10 });
+    expect(summaryValue(report.summaryRows, 'Tags lidas no campo')).toBe(10);
+    expect(summaryValue(report.summaryRows, 'Percentual concluido')).toBe('90%');
     await correctConfirmedReading({ auditId: AUDIT_ID, originalRecord: read, assignment: null, observedAnimal: '888' });
     expect(getFieldReadingProgress(await db.auditRecords.toArray(), await db.effectiveTagAssignments.toArray(), 10).readCount).toBe(10);
+  });
+
+  it('includes extra tags in the final total without counting corrections twice or changing the base target', async () => {
+    const { audit, assignments } = await seedAudit([
+      { tag: '984000010514961', animal: '751' },
+      { tag: '984000010514962', animal: '752' }
+    ]);
+    for (const assignment of assignments) await saveConfirmed({ tag: assignment.tagNumber, assignment, observed: assignment.expectedAnimal, status: 'correct' });
+    const extra = await saveConfirmed({ tag: '984000099999999', assignment: null, observed: '753', status: 'new_tag' });
+    await correctConfirmedReading({ auditId: AUDIT_ID, originalRecord: extra, assignment: null, observedAnimal: '754' });
+    const records = await db.auditRecords.toArray();
+    const effective = await db.effectiveTagAssignments.toArray();
+    const report = buildAuditReportRows(audit, records, [], effective, [], assignments);
+    expect(report.metrics).toMatchObject({ fieldReadCount: 3, outsideBaseReadCount: 1, baseResolvedCount: 2, totalValid: 2, newTagsCount: 1 });
+    expect(summaryValue(report.summaryRows, 'Tags lidas no campo')).toBe(3);
+    expect(summaryValue(report.summaryRows, 'Tags lidas fora da planilha')).toBe(1);
+    expect(summaryValue(report.summaryRows, 'Percentual concluido')).toBe('100%');
+    const text = buildAuditWhatsAppText(audit, records, [], effective, [], assignments);
+    expect(text).toContain('Tags lidas no campo: 3');
+    expect(text).toContain('Tags lidas fora da planilha: 1');
+    // The imported identifiers also classify extras when no effective snapshot is supplied.
+    expect(buildAuditReportRows(audit, records, [], [], [], assignments).metrics.outsideBaseReadCount).toBe(1);
   });
 
   it('does not count marking pending tags missing as physical reads', async () => {

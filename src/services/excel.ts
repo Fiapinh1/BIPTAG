@@ -13,6 +13,7 @@ import type {
 } from '../types/domain';
 import { fieldDecisionLabel, knownIssueActionLabel, knownIssueLabel, operationalActionLabel, readingSourceLabel, statusLabel } from './audit-labels';
 import { deriveReconciliation, hasPhysicalEvidence, isConfirmedEvidence, type ReconciledTagState } from './reconciliation';
+import { getFieldReadingProgress } from './audit-progress';
 
 const REQUIRED_HEADERS = ['Numero de tag', 'Animal'];
 const DEFAULT_PATTERN: SmartTagPattern = { prefix: '9840000', length: 15, numericOnly: true };
@@ -267,6 +268,8 @@ type SheetRows = SheetValue[][];
 type ResultTone = 'success' | 'action' | 'swap' | 'warning' | 'danger' | 'neutral';
 
 type ReportMetrics = {
+  fieldReadCount: number;
+  outsideBaseReadCount: number;
   totalValid: number;
   baseResolvedCount: number;
   basePhysicallyFoundCount: number;
@@ -926,6 +929,7 @@ export function buildAuditReportRows(
     ...baseEffective.filter((item) => item.status === 'not_found').map((item) => item.tagNumber),
     ...[...tagNotFoundByTag.keys()].filter((tagNumber) => baseAssignmentTags.has(tagNumber))
   ]);
+  const fieldProgress = getFieldReadingProgress(records, effectiveAssignments, totalValid, assignments);
   const newTagsCount = reconciliation.states.filter((state) => !state.assignment && hasPhysicalEvidence(state)).length;
   const correctCount = reconciliation.states.filter((state) =>
     hasPhysicalEvidence(state) &&
@@ -942,6 +946,8 @@ export function buildAuditReportRows(
     ['Data inicio', formatDateTime(audit.startedAt)],
     ['Data fim', audit.finishedAt ? formatDateTime(audit.finishedAt) : ''],
     ['Tags validas da base', totalValid],
+    ['Tags lidas no campo', fieldProgress.readCount],
+    ['Tags lidas fora da planilha', fieldProgress.outsideBase],
     ['Tags da base com resultado', processedCount],
     ['Tags da base encontradas fisicamente', basePhysicallyFoundCount],
     ['Tags nao localizadas', baseNotLocatedTags.size],
@@ -1023,6 +1029,8 @@ export function buildAuditReportRows(
   ];
 
   const metrics: ReportMetrics = {
+    fieldReadCount: fieldProgress.readCount,
+    outsideBaseReadCount: fieldProgress.outsideBase,
     totalValid,
     baseResolvedCount: processedCount,
     basePhysicallyFoundCount,
@@ -1064,6 +1072,8 @@ export function buildAuditWhatsAppText(
     `BIPTAG - Auditoria ${audit.farmName}`,
     '',
     'Resumo:',
+    `- Tags lidas no campo: ${report.metrics.fieldReadCount}`,
+    `- Tags lidas fora da planilha: ${report.metrics.outsideBaseReadCount}`,
     `- Tags da base com resultado: ${report.metrics.baseResolvedCount}/${report.metrics.totalValid}`,
     `- Encontradas fisicamente: ${report.metrics.basePhysicallyFoundCount}`,
     `- Nao localizadas: ${report.metrics.baseNotLocatedCount}`,

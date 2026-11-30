@@ -765,13 +765,14 @@ function HomeView({
     const auditedUnique = countAuditedBaseTags(effectiveAssignments, currentRecords);
     const total = activeAudit?.validTags ?? activeAudit?.totalTags ?? 0;
     return {
+      ...getFieldReadingProgress(records, effectiveAssignments, total, assignments),
       correct,
       problems,
       auditedUnique,
       pending: Math.max(total - auditedUnique, 0),
       percent: total ? Math.min(Math.round((auditedUnique / total) * 100), 100) : 0
     };
-  }, [currentRecords, effectiveAssignments, activeAudit]);
+  }, [currentRecords, records, effectiveAssignments, assignments, activeAudit]);
   async function pauseAudit() {
     if (!activeAudit || activeAudit.status === 'finished') return;
     const now = new Date().toISOString();
