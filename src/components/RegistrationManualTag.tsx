@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { RegistrationFarm } from '../types/registration';
 import { DEFAULT_MANUAL_PATTERN, manualPatternError, parseManualRegistrationTag, saveRegistrationPattern } from '../services/registration-pattern';
 import { SlidersIcon } from '../icons/Icons';
+import { ContextHelp } from './ContextHelp';
 
 export function RegistrationManualTag({ farm, value, disabled, inputRef, onChange, onError }: {
   farm: RegistrationFarm;
@@ -53,7 +54,7 @@ export function RegistrationManualTag({ farm, value, disabled, inputRef, onChang
       aria-label={pattern.prefix ? 'Dígitos finais da SmartTag' : 'SmartTag'} aria-describedby="registration-manual-hint" inputMode="numeric" pattern={`[0-9]{${suffixLength}}`} maxLength={suffixLength} autoComplete="off" required
       value={suffix} disabled={disabled} onChange={(event) => input(event.target.value)} onPaste={(event) => { event.preventDefault(); input(event.clipboardData.getData('text')); }} />
     </div>
-    <small id="registration-manual-hint" className="registration-field-hint">{pattern.prefix ? `Digite apenas ${suffixLength === 1 ? 'o dígito final' : `os ${suffixLength} dígitos finais`}. O prefixo já está preenchido.` : `Digite os ${pattern.length} dígitos da etiqueta.`} Você também pode colar a tag completa.</small>
+    <div className="registration-manual-help"><small id="registration-manual-hint" className="registration-field-hint">{pattern.prefix ? `${suffixLength} ${suffixLength === 1 ? 'dígito final' : 'dígitos finais'} · prefixo preenchido` : `${pattern.length} dígitos da etiqueta`}</small><ContextHelp title="Digitação manual"><p>{pattern.prefix ? `Digite apenas ${suffixLength === 1 ? 'o dígito final' : `os ${suffixLength} dígitos finais`}. O prefixo já está preenchido.` : `Digite os ${pattern.length} dígitos da etiqueta.`} Você também pode colar a tag completa.</p><p>Em Padrão manual, ajuste o prefixo e a quantidade total de dígitos para esta fazenda. A configuração só se aplica à digitação manual.</p></ContextHelp></div>
     {value && <div className={`registration-composed-tag ${matchesPrefix && value.length === pattern.length ? 'is-complete' : ''}`}><span>Tag completa</span><strong>{value}</strong><small>{value.length}/{pattern.length} dígitos</small></div>}
     {createPortal(<dialog className="registration-pattern-dialog" ref={dialog} aria-labelledby="registration-pattern-title" onCancel={() => setOpen(false)} onClose={() => setOpen(false)}>
       <form onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); void savePattern(); }}>

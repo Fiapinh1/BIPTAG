@@ -9,11 +9,17 @@ import { isWebNfcSupported, startNfcReader } from '../services/nfc';
 import { describeReaderError } from '../services/reader-access';
 import { feedbackCorrect, feedbackWarning } from '../services/feedback';
 import { scrollPageToTop } from '../services/page-scroll';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, DownloadIcon, FarmIcon, KeyboardIcon, PhoneIcon, PlusIcon, SearchIcon, StickReaderIcon, TagIcon, TrashIcon } from '../icons/Icons';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, DownloadIcon, FarmIcon, KeyboardIcon, PlusIcon, SearchIcon, SwapIcon, TagIcon, TrashIcon } from '../icons/Icons';
 import { HHR5000Connector } from './HHR5000Connector';
-import { NfcReadDiagnostics } from './NfcReadDiagnostics';
 import { RegistrationManualTag } from './RegistrationManualTag';
 import { ContextHelp } from './ContextHelp';
+import { BluetoothAuditStandby } from './BluetoothAuditStandby';
+import { NfcAuditStandby, NfcReaderHelp } from './NfcAuditStandby';
+import { RegistrationReadModePicker, type RegistrationReadMode } from './RegistrationReadModePicker';
+import { bluetoothReadingAlert } from '../presentation/bluetooth-feedback';
+import { HHR5000Icon } from './HHR5000Icon';
+import { NfcReaderIcon } from './NfcReaderIcon';
+import { nfcFeedback } from '../presentation/nfc-feedback';
 
 export function RegistrationDirectory({ onOpen, onDelete, busy }: {
   onOpen: (id: string) => void;
@@ -94,7 +100,6 @@ export function TagRegistration(props: Props) {
   </section>;
 }
 
-type Mode = 'manual' | 'phone' | 'bluetooth';
 type Draft = { tagNumber: string; animal: string; source: RegisteredTag['source'] };
 const emptyDraft: Draft = { tagNumber: '', animal: '', source: 'manual' };
 const draftKey = (id: string) => `biptag-registration-draft-${id}`;
@@ -109,8 +114,8 @@ function restoreDraft(id: string): Draft {
 function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, confirm, confirmDelete }: Props & { farm: RegistrationFarm }) {
   const records = useLiveQuery(() => db.registeredTags.where('farmId').equals(farm.id).sortBy('updatedAt').then((items) => items.reverse()), [farm.id], []);
   const [tab, setTab] = useState<'register' | 'list'>('register');
-  const [mode, setMode] = useState<Mode>('manual');
   const [draft, setDraft] = useState<Draft>(() => restoreDraft(farm.id));
+  const [mode, setMode] = useState<RegistrationReadMode>(() => draft.tagNumber || draft.animal ? draft.source === 'nfc' ? 'phone' : draft.source : 'choose');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saved, setSaved] = useState<RegisteredTag | null>(null);
@@ -118,6 +123,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const [query, setQuery] = useState('');
   const [readerOpen, setReaderOpen] = useState(false);
   const [nfc, setNfc] = useState<'off' | 'starting' | 'on'>('off');
+  const [nfcError, setNfcError] = useState('');
   const [editing, setEditing] = useState<RegisteredTag | null>(null);
   const [correctionAnimal, setCorrectionAnimal] = useState('');
   const [correctionTag, setCorrectionTag] = useState('');
@@ -176,11 +182,11 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     try {
       const stop = await startNfcReader((result) => {
         if (latest.current.mode === 'phone') receive(result.tagNumber, 'nfc');
-      }, setError, controller.signal);
+      }, (message) => { setNfcError(message); setError(message); }, controller.signal);
       if (controller.signal.aborted) { stop(); return; }
       stopNfc.current = stop; setNfc('on');
     } catch (err) {
-      if (!controller.signal.aborted) { setError(describeReaderError(err, 'nfc').message); setNfc('off'); }
+      if (!controller.signal.aborted) { const message = describeReaderError(err, 'nfc').message; setNfcError(message); setError(message); setNfc('off'); }
     }
   }
 
@@ -227,16 +233,18 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   }
 
   const filtered = records.filter((item) => item.tagNumber.includes(query.trim()) || item.animal.includes(query.trim()));
-  const ready = mode === 'phone' ? nfc === 'on' : mode === 'bluetooth' && reader.status === 'conectado';
   const manualEntry = mode === 'manual' && (!draft.tagNumber || draft.source === 'manual');
   const draftPattern = draft.source === 'manual' ? farm.manualTagPattern : undefined;
   const correctionInvalid = editing && correctionTag !== editing.tagNumber ? registrationTagError(correctionTag, editing.source === 'manual' ? farm.manualTagPattern : undefined) : null;
-  return <section className="registration-workspace">
+  const pendingReaderAlert = mode === 'bluetooth' && draft.tagNumber ? bluetoothReadingAlert(reader.readError) : null;
+  const currentNfcError = mode === 'phone' && error === nfcError ? error : '';
+  const pendingNfcAlert = draft.tagNumber ? nfcFeedback(currentNfcError, nfc === 'on') : null;
+  return <section className={`registration-workspace registration-workspace--${mode}`}>
     <div className="registration-chrome">
     <header className="registration-header">
       <button className="registration-back" onClick={onHome}><ArrowLeftIcon size={19} /><span>Início</span></button>
       <div><span>CADASTRO DE TAGS</span><h1>{farm.name}</h1></div>
-      {mode === 'bluetooth' ? <HHR5000Connector reader={reader} open={readerOpen} onOpenChange={setReaderOpen} /> : <span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>}
+      <span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>
     </header>
     <div className="registration-tabs" role="group" aria-label="Páginas do cadastro">
       <button aria-pressed={tab === 'register'} onClick={() => { setTab('register'); setError(''); setNotice(''); }}><PlusIcon size={18} />Cadastrar</button>
@@ -245,31 +253,39 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     </div>
     <div className="registration-body">
       {tab === 'register' ? <>
-        <div className="registration-intro"><div className="registration-intro__heading"><h2>Vincular tag ao animal</h2><ContextHelp title="Vincular uma tag"><p>Leia ou digite a SmartTag, confira o brinco no animal e toque em Salvar e adicionar próximo.</p><p>Cada vínculo confirmado fica salvo neste aparelho. Você pode continuar mesmo sem internet.</p></ContextHelp></div></div>
-        <div className="registration-modes" role="group" aria-label="Forma de leitura">
-          {([{ id: 'manual', title: 'Digitar', icon: <KeyboardIcon size={21} /> }, { id: 'phone', title: 'NFC celular', icon: <PhoneIcon size={21} /> }, { id: 'bluetooth', title: 'Bastão', icon: <StickReaderIcon size={21} /> }] as const).map((item) => <button key={item.id} aria-pressed={mode === item.id} disabled={saving} onClick={() => { setMode(item.id); setError(''); setNotice(''); }}>{item.icon}{item.title}</button>)}
+        {mode === 'choose' ? <>
+          <RegistrationReadModePicker onSelect={(next) => { setMode(next); setError(''); setNotice(''); scrollPageToTop(); }} />
+          <div className="registration-picker-help"><TagIcon size={17} /><span>Uma tag, um animal. Sem planilha.</span><ContextHelp title="Vincular uma tag"><p>Leia ou digite a SmartTag, confira o brinco no animal e toque em Salvar e adicionar próximo.</p><p>Cada vínculo confirmado fica salvo neste aparelho. Você pode continuar mesmo sem internet. Na aba Cadastros, consulte, corrija ou exporte os vínculos.</p></ContextHelp></div>
+        </> : <>
+        <div className="registration-method-toolbar">
+          <span>{mode === 'manual' ? 'CADASTRO MANUAL' : mode === 'phone' ? 'CADASTRO PELO TELEFONE' : 'CADASTRO COM BASTÃO'}</span>
+          <button type="button" className="registration-method-switch" aria-label="Trocar forma de leitura" title={draft.tagNumber || draft.animal ? 'Salve ou limpe o vínculo atual para trocar a leitura' : 'Trocar forma de leitura'} disabled={saving || Boolean(draft.tagNumber || draft.animal)} onClick={() => { setMode('choose'); setError(''); setNotice(''); scrollPageToTop(); }}><SwapIcon size={20} /><span>Leitura</span></button>
+          {mode === 'bluetooth' && <HHR5000Connector reader={reader} open={readerOpen} onOpenChange={setReaderOpen} />}
+          {mode === 'phone' && draft.tagNumber && <NfcReaderHelp active={nfc === 'on'} connecting={nfc === 'starting'} error={currentNfcError} onActivate={() => void activateNfc()} onStop={deactivateNfc} />}
         </div>
         {saved && <div className="registration-success" role="status"><CheckIcon size={22} /><span><strong>Animal {saved.animal} cadastrado</strong><small>Tag {saved.tagNumber} · Salvo neste aparelho</small></span></div>}
+        {!draft.tagNumber && mode === 'bluetooth' && <BluetoothAuditStandby status={reader.status} supported={reader.isSupported} message={reader.message} error={reader.readError} onActivate={() => void reader.connect()} onStop={reader.disconnect} />}
+        {!draft.tagNumber && mode === 'phone' && <NfcAuditStandby active={nfc === 'on'} connecting={nfc === 'starting'} supported={isWebNfcSupported()} error={currentNfcError} onActivate={() => void activateNfc()} onStop={deactivateNfc} />}
         <form className="registration-panel registration-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <div className="registration-field-heading"><span>1</span><label htmlFor="new-registration-tag">SmartTag</label>{mode !== 'manual' && <small className={ready ? 'is-ready' : ''}>{ready ? 'Leitor ativo' : 'Leitor desativado'}</small>}</div>
-          {manualEntry ? <RegistrationManualTag farm={farm} value={draft.tagNumber} inputRef={tagInput} disabled={saving} onError={setError} onChange={(tagNumber) => { changeDraft({ ...draft, tagNumber, source: 'manual' }); setError(''); }} /> : <>
-            <div id="new-registration-tag" className={`registration-read-value ${draft.tagNumber ? 'has-tag' : ''}`} role="status">{draft.tagNumber ? <><TagIcon size={20} /><strong>{draft.tagNumber}</strong></> : <><span className="registration-read-symbol">{mode === 'phone' ? <PhoneIcon size={28} /> : <StickReaderIcon size={28} />}</span><strong>{ready ? 'Aproxime a tag' : mode === 'phone' ? 'Ative o NFC para ler' : 'Conecte o bastão para ler'}</strong></>}</div>
-            {!draft.tagNumber && mode === 'phone' && <button type="button" className="button button--ghost button--full" disabled={!isWebNfcSupported() || nfc === 'starting'} onClick={() => void activateNfc()}>{nfc === 'starting' ? 'Aguardando permissão…' : nfc === 'on' ? 'Reiniciar NFC' : 'Ativar NFC do celular'}</button>}
-            {!draft.tagNumber && mode === 'bluetooth' && !ready && <button type="button" className="button button--ghost button--full" disabled={!reader.isSupported || reader.status === 'conectando'} onClick={() => void reader.connect()}>{reader.status === 'conectando' ? 'Conectando…' : 'Conectar bastão'}</button>}
-            {mode === 'phone' && nfc === 'starting' && <button type="button" className="registration-text-button" onClick={deactivateNfc}>Cancelar ativação</button>}
-            {mode === 'phone' && !isWebNfcSupported() && <p className="registration-field-hint">NFC indisponível neste acesso. Use Chrome no Android em HTTPS ou escolha outra forma de leitura.</p>}
-            {mode === 'bluetooth' && !reader.isSupported && <p className="registration-field-hint">Bluetooth indisponível neste acesso. Use Chrome ou Edge em HTTPS ou escolha outra forma de leitura.</p>}
+          {manualEntry ? <>
+            <div className="registration-form-title"><span className="registration-form-title__icon"><KeyboardIcon size={24} /></span><div><h2>Digite a SmartTag</h2><p>Digite a tag e informe o brinco.</p></div></div>
+            <div className="registration-field-heading"><span>1</span><label htmlFor="new-registration-tag">SmartTag</label></div>
+            <RegistrationManualTag farm={farm} value={draft.tagNumber} inputRef={tagInput} disabled={saving} onError={setError} onChange={(tagNumber) => { changeDraft({ ...draft, tagNumber, source: 'manual' }); setError(''); }} />
+          </> : draft.tagNumber && <>
+            <div className="registration-form-title"><span className="registration-form-title__icon">{mode === 'phone' ? <NfcReaderIcon size={36} /> : <HHR5000Icon size={32} state="connected" />}</span><div><h2>Tag recebida</h2><p>Confira o brinco para concluir o vínculo.</p></div></div>
+            <div id="new-registration-tag" className="registration-read-value has-tag" role="status"><TagIcon size={20} /><strong>{draft.tagNumber}</strong></div>
           </>}
-          <div className="registration-field-heading"><span>2</span><label htmlFor="new-registration-animal">Número do brinco</label></div>
+          <div className="registration-field-heading"><span>2</span><label htmlFor="new-registration-animal">Número do brinco</label><ContextHelp title="Vincular ao animal"><p>Confira o número do brinco no animal antes de salvar. Você pode informá-lo antes ou depois de ler a tag.</p><p>O vínculo só é registrado ao tocar em Salvar e adicionar próximo. Enquanto houver um vínculo em preenchimento, outra leitura não substitui a tag atual. Para trocar a forma de leitura, salve ou limpe o vínculo.</p></ContextHelp></div>
           <input ref={animalInput} id="new-registration-animal" className="text-input registration-animal-input" placeholder="Ex.: 751" inputMode="numeric" pattern="[0-9]+" maxLength={30} autoComplete="off" required value={draft.animal} disabled={saving} onChange={(event) => { changeDraft({ ...draft, animal: event.target.value.replace(/[^0-9]/g, '') }); setError(''); }} />
-          <small className="registration-field-hint">Confira o número no animal antes de salvar.</small>
-          {error && <p className="registration-error" role="alert">{error}</p>}
+          {error && !currentNfcError && <p className="registration-error" role="alert">{error}</p>}
+          {pendingNfcAlert && <div className="registration-error" role="alert"><strong>{pendingNfcAlert.title}</strong><span> {pendingNfcAlert.message}</span></div>}
           {notice && <p className="registration-notice" role="status">{notice}</p>}
-          {mode === 'bluetooth' && reader.readError && <p className="registration-error" role="alert">{reader.readError}</p>}
+          {!error && !notice && pendingReaderAlert && <div className="registration-error" role="alert"><strong>{pendingReaderAlert.title}</strong><span> {pendingReaderAlert.message}</span></div>}
           <button className="button button--primary button--full registration-save" disabled={saving || Boolean(registrationTagError(draft.tagNumber, draftPattern)) || !draft.animal.trim()}><CheckIcon size={20} />{saving ? 'Salvando…' : 'Salvar e adicionar próximo'}</button>
           {(draft.tagNumber || draft.animal) && <button type="button" className="registration-text-button" disabled={saving} onClick={() => void clearDraft()}>Limpar leitura atual</button>}
         </form>
-        {mode === 'phone' && <details className="registration-help"><summary>Ajuda com NFC</summary><p>Leia tags compatíveis com conteúdo NDEF. O app não grava nem altera a tag.</p>{nfc === 'on' && <button className="button button--ghost" onClick={deactivateNfc}>Parar NFC</button>}<NfcReadDiagnostics /></details>}
+        </>}
+        {records.length > 0 && <details className="registration-recent"><summary>Últimos cadastros<span>{records.length}</span><ChevronRightIcon size={18} /></summary><ul>{records.slice(0, 3).map(record => <li key={record.id}><CowIcon size={18} /><span><strong>Animal {record.animal}</strong><small>{record.tagNumber}</small></span><CheckIcon size={17} /></li>)}</ul><button className="registration-text-button" onClick={() => setTab('list')}>Ver todos os cadastros<ChevronRightIcon size={16} /></button></details>}
       </> : <>
         <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Exporte SmartTag, animal e data em Excel. Para usar no Nedap, importe a planilha pelo sistema da fazenda.</p></ContextHelp><button className="registration-icon-button" aria-label="Exportar cadastros em Excel" disabled={!records.length || saving} onClick={() => { try { exportRegistrationWorkbook(farm, records); } catch { setError('Não foi possível exportar. Tente novamente.'); } }}><DownloadIcon size={20} /><span>Exportar</span></button></div></div>
         <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder="Buscar tag ou animal" value={query} onChange={(event) => setQuery(event.target.value)} /></label>

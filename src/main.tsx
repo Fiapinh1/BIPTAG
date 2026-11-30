@@ -28,6 +28,7 @@ import './styles/lookup.css';
 import './styles/review.css';
 import './styles/bluetooth-conference.css';
 import './styles/nfc-conference.css';
+import './styles/registration-workspace.css';
 import './styles/touch-viewport.css';
 
 initializeAppInstall();
