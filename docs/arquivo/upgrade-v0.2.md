@@ -1,3 +1,5 @@
+> Documento histórico preservado em 30/11/2026. Para instruções atuais, consulte o [índice da documentação](../README.md).
+
 # Como instalar a V0.2 no projeto atual
 
 ## Opção mais segura

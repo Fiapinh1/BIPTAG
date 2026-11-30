@@ -1,3 +1,5 @@
+> Documento histórico preservado em 30/11/2026. Para instruções atuais, consulte o [índice da documentação](../README.md).
+
 # BIPTAG — Fases do projeto
 
 ## V0.3 — Field Workflow (esta versão)

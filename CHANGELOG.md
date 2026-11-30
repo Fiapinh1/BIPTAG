@@ -1,4 +1,25 @@
-# BIPTAG Web V0.3 — Field Workflow
+# Histórico do BIPTAG Web
+
+## 2026-11-30 — Organização e documentação
+
+- Documentação atual em [docs/](docs/README.md), com guias de uso, arquitetura, desenvolvimento, dados, testes, publicação e identidade visual.
+- Documentos anteriores preservados em [docs/arquivo/](docs/arquivo/README.md).
+- Originais e prompts em [assets/](assets/README.md); recursos públicos em uso e suas URLs preservados.
+- Removidas 22 exportações PNG sem uso e o utilitário de ID sem referências; originais e gerador de ID ativo mantidos.
+- Estilos reunidos em `src/styles/`, com entrada única e ordem de importação preservada.
+- Automações em `scripts/`, cache TypeScript fora da raiz e comandos `docs:check`, `typecheck` e `check`.
+- Nenhuma mudança na lógica dos leitores, na auditoria ou nos bancos de dados.
+
+## 2026-11-30 — Estado funcional documentado
+
+- Cadastro inicial sem auditoria e telas dedicadas para manual, NFC e bastão.
+- Tema BIPTAG, telas mobile compactas e confirmação física do brinco.
+- Gravação de conferências otimizada e contagem de tags extras separada do progresso da planilha.
+- Erros de SmartTags com busca por animal/tag e seleção explícita do cadastro.
+- Animais procurados marcados pelo brinco/fazenda, aviso na conferência, estado encontrado e horário de confirmação.
+- Banco local na versão 8; cadastros iniciais e marcações continuam apenas no aparelho.
+
+Os itens funcionais acima já existiam antes da organização de arquivos. A versão do pacote permanece `0.3.0`.
 
 ## V0.3
 

@@ -1,0 +1,5 @@
+BIPTAG — originais preservados da identidade visual.
+logo-original.png: símbolo oficial, sem texto, fundo branco.
+biptag-logo-transparent-original.png: alternativa original transparente, fora do app atual.
+Os arquivos usados pelo app ficam em public/novas logos: favicon.ico e PNGs 32, 180, 192 e 512.
+Referências e uso: assets/README.md e docs/identidade-visual.md, a partir da raiz do projeto.

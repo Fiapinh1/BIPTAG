@@ -1,3 +1,5 @@
+> Documento histórico preservado em 30/11/2026. Para instruções atuais, consulte o [índice da documentação](../README.md).
+
 # BIPTAG - Funcionamento atual
 
 Este documento descreve como o BIPTAG Web funciona hoje.

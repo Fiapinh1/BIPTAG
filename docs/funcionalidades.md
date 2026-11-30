@@ -1,0 +1,86 @@
+# Funcionalidades e uso em campo
+
+Este guia descreve as telas atuais. Os documentos de versões anteriores estão no [arquivo histórico](arquivo/README.md).
+
+## Início e navegação
+
+O início oferece **Cadastrar novas tags** e **Auditorias**. Cada opção contém os respectivos cadastros salvos. A ajuda **Primeira vez?** e a engrenagem ficam no cabeçalho.
+
+Dentro de uma auditoria, o menu inferior apresenta **Resumo**, **Auditar**, **Consultar** e **Revisão**. Consulta e revisão usam esse menu para retornar ao resumo. Configurações reúne leitores, conta, instalação/atualização e instruções de uso.
+
+## Cadastro de novas tags, sem auditoria
+
+1. Abra **Cadastrar novas tags** e informe ou escolha a fazenda.
+2. Escolha digitação manual, NFC do telefone ou bastão Bluetooth.
+3. Confira a tag, informe o brinco e salve o vínculo.
+4. Continue adicionando ou volte aos cadastros para consultar, corrigir, excluir ou exportar.
+
+A tela de adição é dedicada ao lançamento; as abas e a lista ficam fora dela. O rascunho é preservado por fazenda. Uma tag nova recebida pelo leitor não deve substituir um vínculo em preenchimento.
+
+O padrão manual permite definir prefixo e total de dígitos. O campo não corta o que foi digitado: se ultrapassar o padrão, mostra o excesso em vermelho e impede salvar um identificador inválido. Colar a tag completa também passa pela validação. O padrão manual não altera os formatos recebidos por NFC ou Bluetooth.
+
+Cada fazenda permite um vínculo por tag e por animal. Esses cadastros ficam no aparelho e não criam uma auditoria nem ocorrências de conferência. A exportação apresenta os vínculos registrados; não faz o cadastro automaticamente no Nedap.
+
+## Criar auditoria com planilha
+
+Informe a fazenda e selecione o `Tags.xlsx` exportado do Nedap. O preparo apresenta o resumo reconhecido, os avisos da planilha, o padrão das tags e o cadastro opcional de erros de SmartTags.
+
+Confira o padrão e as linhas suspeitas antes de criar. Números suspeitos não são corrigidos por suposição. Uma busca ou observação de erro ainda não adicionada precisa ser concluída ou limpa antes de finalizar o preparo.
+
+## Conferência
+
+O técnico lê a SmartTag e informa o brinco que vê no animal. O sistema consulta a base e os avisos, classifica a situação e pede confirmação quando necessário. A classificação preserva a evidência física e não altera o Nedap.
+
+Uma conferência correta retorna à próxima leitura após salvar, exceto quando há um aviso de animal procurado a reconhecer antes. Situações como tag desconhecida, vínculo diferente, conflito, tag guardada ou animal sem confirmação seguem os fluxos próprios de decisão e revisão.
+
+Releituras e correções mantêm o histórico. Corrigir o brinco não deve apagar o registro anterior nem inventar uma nova leitura física de outra tag.
+
+### Manual
+
+Com um prefixo definido, informe os dígitos finais e confira a tag montada. Use **Leitura** para escolher outra forma quando não houver uma conferência pendente.
+
+### Bastão Bluetooth
+
+A conexão exige uma ação do usuário e um navegador compatível. No estado normal, a tela mostra o bastão conectado, a espera da próxima tag e o acesso às últimas conferências. Reconexão, desconexão, ajuda e diagnóstico continuam disponíveis nos controles do bastão.
+
+Mensagens de comando, fragmentos incompletos e números compostos apenas de zeros não são tags válidas. Se o equipamento envia zeros também em seu aplicativo oficial, não há um identificador válido para o BIPTAG recuperar a partir desses bytes.
+
+### NFC do telefone
+
+O telefone lê conteúdo NDEF compatível entregue pelo navegador. O UID físico não é transformado em um número de SmartTag. Registros ambíguos, erros de leitura e indisponibilidade do navegador têm tratamento próprio.
+
+Uma nova ativação exige toque do usuário. Sair da tela encerra a sessão correspondente. Os diagnósticos ficam recolhidos e podem ser copiados para investigação; não gravam conteúdo na tag.
+
+## Erros de SmartTags
+
+O nome anterior era “Problemas conhecidos”. É possível registrar os erros no preparo ou na auditoria já aberta.
+
+Busque pelo **Animal** ou pela **Tag**, confira os dois identificadores e selecione o cadastro. Se o animal tiver vários colares, escolha a SmartTag correta. Tags sem animal vinculado mostram essa condição. O erro pertence à tag escolhida e gera um aviso quando ela é lida.
+
+Esses registros podem ser editados e removidos. O relatório usa a identificação **ERRO DE SMARTTAG**, sem mudar os tipos internos dos dados já salvos.
+
+## Consulta e animais procurados
+
+Em **Consultar → Animal**, informe o brinco e toque na estrela. A observação é opcional, por exemplo “Avisar equipe para medicação”. É possível marcar um brinco mesmo sem tag na planilha.
+
+A marcação pertence ao brinco e à fazenda, não ao colar. Ao conferir o brinco informado, o sistema avisa antes de concluir o lançamento. As opções são indicar **Animal encontrado e continuar**, continuar mantendo o aviso ou corrigir o brinco. A correção de uma leitura anterior também verifica essa marcação.
+
+Uma tag vinculada ao animal na base não basta para afirmar que o animal procurado passou: o aviso usa o brinco informado. Erros da tag e marcação do animal podem coexistir. A estrela não cria ocorrências nem muda contagens ou vínculos.
+
+A consulta mostra a última conferência confirmada vigente desse brinco na auditoria aberta, com data e horário. Leituras sem confirmação, conflitantes, não localizadas ou corrigidas para outro brinco não representam uma confirmação atual desse animal.
+
+As marcações ficam apenas neste aparelho. A lista de animais procurados permite retomar a busca; é possível editar a observação, remover a marcação ou marcar como encontrado.
+
+## Resumo, revisão e relatórios
+
+**Tags lidas** conta identificadores distintos registrados fisicamente, incluindo tags fora da planilha. Releituras e correções da mesma tag não aumentam essa contagem. Marcar uma tag como não localizada não equivale a lê-la.
+
+**Planilha** mede a cobertura dos identificadores importados. Assim, podem existir 600 tags lidas, uma base de 590 tags e 10 tags extras. Se ainda faltarem identificadores da base, as extras não encerram essas pendências.
+
+É possível pausar, retomar e finalizar a auditoria. A finalização bloqueia novas leituras daquela auditoria, mantendo consulta, revisão e relatórios disponíveis. A revisão apresenta os resultados e as ações para avaliação humana. Excel e compartilhamento por WhatsApp não executam essas ações no Nedap.
+
+## Offline, conta e atualização
+
+Após carregar os arquivos necessários do PWA, os fluxos locais podem funcionar sem internet. Os dados ficam no armazenamento daquela origem e navegador. Veja os limites por tipo de dado em [dados e sincronização](dados.md).
+
+Instalação e atualização ficam em Configurações. A página `/atualizar.html` é uma recuperação separada que busca a versão publicada sem apagar o banco local. Veja [publicação e atualização](publicacao.md).

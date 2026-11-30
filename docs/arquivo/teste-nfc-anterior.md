@@ -1,3 +1,5 @@
+> Documento histórico preservado em 30/11/2026. Para instruções atuais, consulte o [índice da documentação](../README.md).
+
 # Teste NFC — checklist rápido
 
 Use este checklist depois que o BIPTAG estiver publicado no Vercel.
