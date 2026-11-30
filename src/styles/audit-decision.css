@@ -1,0 +1,69 @@
+/* Keep physical confirmation compact without clipping evidence or hiding actions. */
+.app-shell .field-page.audit-workspace.audit-workspace--decision {
+  --line: #DCE5DE;
+  --muted: #60726A;
+  --brand-accent: #147A09;
+  --brand-accent-strong: #126218;
+  --brand-soft: #E8F5E5;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 14px 12px;
+}
+.audit-workspace--decision .audit-workspace__heading .eyebrow { color: #477753; font-size: 9px; }
+.audit-workspace--decision .audit-workspace__heading h1 { color: #122022; font-size: clamp(22px, 5.7vw, 28px); }
+.audit-workspace--decision .audit-workspace__tools { gap: 6px; }
+.app-shell .audit-workspace--decision :is(.reader-indicator, .audit-workspace__options > summary) { border-color: #DCE5DE; color: #477753; background: #FFFFFF; }
+.audit-workspace--decision .audit-workspace__progress-pair { gap: 7px; }
+.audit-workspace--decision .audit-workspace__progress { gap: 5px; color: #60726A; font-size: 11px; }
+.audit-workspace--decision .audit-workspace__progress strong { color: #19362A; }
+.audit-workspace--decision .audit-workspace__progress-track { height: 4px; background: #E4ECE4; }
+.audit-workspace--decision .audit-workspace__progress-track > span { background: #278123; }
+.audit-workspace--decision .audit-workspace__progress--field .audit-workspace__progress-track > span { background: #85AD7C; }
+.audit-workspace--decision .field-conference { gap: 9px; min-width: 0; }
+.audit-workspace--decision .conference-summary { border-color: #DCE5DE; border-radius: 15px; }
+.audit-workspace--decision .conference-summary__data { gap: 7px; padding: 10px 12px; }
+.audit-workspace--decision .conference-summary__data > div { grid-template-columns: 80px minmax(0, 1fr); gap: 8px; }
+.audit-workspace--decision .conference-summary__data dt { color: #60726A; font-size: 10px; }
+.audit-workspace--decision .conference-summary__tag { color: #19362A; font-size: clamp(14px, 4vw, 18px); }
+.audit-workspace--decision .conference-summary__animal { color: #19362A; font-size: 18px; }
+.audit-workspace--decision .conference-summary__unlinked { padding: 4px 7px; border-color: #E5D4B3; color: #8B5C0E; background: #FFF8EB; font-size: 10px; }
+/* The same warning remains in the decision subtitle, next to its confirmation. */
+.audit-workspace--decision .conference-summary__notice { display: none; }
+.app-shell .audit-workspace--decision .guided-decision { display: grid; align-content: start; justify-content: stretch; gap: 10px; width: 100%; min-width: 0; min-height: 0; height: auto; margin: 0; padding: 12px; border: 1px solid #DCE5DE; border-radius: 19px; background: #FFFFFF; box-shadow: 0 3px 12px #12202204; overflow: visible; }
+.guided-decision__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.guided-decision__heading > span { display: flex; align-items: center; gap: 7px; color: #477753; font-size: 11px; font-weight: 750; }
+.guided-decision__heading > span > svg { flex-shrink: 0; }
+.audit-workspace--decision .guided-decision .context-help-trigger { width: 44px; min-width: 44px; min-height: 44px; color: #477753; }
+.app-shell .audit-workspace--decision .guided-decision > h2 { margin: 0; color: #19362A; font-size: clamp(22px, 5.9vw, 27px); line-height: 1.15; letter-spacing: -.025em; overflow-wrap: anywhere; text-wrap: balance; }
+.app-shell .audit-workspace--decision .guided-decision > p { max-width: 42ch; margin: 0 auto 2px; color: #60726A; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.audit-workspace--decision .decision-number { display: none; }
+.guided-decision__actions { display: grid; gap: 8px; min-width: 0; }
+.guided-decision__alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.app-shell .audit-workspace--decision .guided-decision__actions .button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; margin: 0; padding: 10px 8px; border: 1px solid #CEDBCF; border-radius: 11px; box-shadow: none; font-size: 12px; font-weight: 750; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.app-shell .audit-workspace--decision .guided-decision__actions .button--primary { min-height: 48px; border-color: #16731D; color: #FFFFFF; background: linear-gradient(115deg, #138307, #126218); font-size: 14px; }
+.app-shell .audit-workspace--decision .guided-decision__actions .button--primary:hover:not(:disabled) { background: linear-gradient(115deg, #117306, #0E5415); }
+.app-shell .audit-workspace--decision .guided-decision__actions .button--secondary { color: #3B6245; background: #F0F6ED; }
+.app-shell .audit-workspace--decision .guided-decision__actions .button--ghost { color: #60726A; background: #FFFFFF; }
+.app-shell .audit-workspace--decision .guided-decision__actions .button:disabled { opacity: .55; cursor: default; }
+.audit-workspace--decision .guided-decision__actions .button > svg { flex-shrink: 0; }
+.audit-workspace--decision :is(.tag-typo-comparison, .replacement-summary) { gap: 7px; padding: 10px; border-color: #DCE5DE; border-radius: 12px; color: #3B6245; background: #F5F8F3; }
+.audit-workspace--decision .tag-typo-comparison strong { font-size: 14px; overflow-wrap: anywhere; }
+.audit-workspace--decision .tag-typo-comparison mark { color: #8B5C0E; background: #FFE5AF; }
+.audit-workspace--decision .replacement-summary strong { color: #19362A; font-size: 15px; overflow-wrap: anywhere; }
+.audit-workspace--decision :is(.tag-typo-comparison, .replacement-summary) p { margin: 0; color: #60726A; font-size: 11px; line-height: 1.4; }
+.audit-workspace--decision :is(button, summary):focus-visible { outline-color: #278123; }
+@media (max-height: 680px), (max-width: 360px) {
+  .app-shell .field-page.audit-workspace.audit-workspace--decision { gap: 8px; padding-inline: 12px; padding-block: max(8px, env(safe-area-inset-top)) 10px; }
+  .audit-workspace--decision .field-conference { gap: 8px; }
+  .app-shell .audit-workspace--decision .guided-decision { gap: 8px; padding: 10px; }
+  .app-shell .audit-workspace--decision .guided-decision > h2 { font-size: 22px; }
+  .app-shell .audit-workspace--decision .guided-decision > p { font-size: 11px; }
+  .app-shell .audit-workspace--decision .guided-decision__actions .button--primary { font-size: 13px; }
+}
+@media (max-height: 620px) {
+  .app-shell .field-page.audit-workspace.audit-workspace--decision { gap: 7px; padding-bottom: 8px; }
+  .audit-workspace--decision .audit-workspace__progress-pair { gap: 6px; }
+  .audit-workspace--decision .field-conference { gap: 6px; }
+  .app-shell .audit-workspace--decision .guided-decision { gap: 6px; padding-block: 8px; }
+  .audit-workspace--decision .guided-decision__actions,
+  .audit-workspace--decision .guided-decision__alternatives { gap: 6px; }
+}

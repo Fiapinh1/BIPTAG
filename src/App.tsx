@@ -2308,6 +2308,7 @@ function AuditView({
     scan ? 'field-page--scanned' : '',
     `audit-workspace--${readMode}`,
     decision ? 'field-page--decision' : '',
+    decision && !outcome ? 'audit-workspace--decision' : '',
     outcome ? `field-page--outcome-active field-page--outcome-${outcome.kind}` : ''
   ].filter(Boolean).join(' ');
   const manualPrefix = activeAudit.tagPattern?.prefix ?? '';
@@ -2732,7 +2733,7 @@ function GuidedDecision({
 
   return (
     <div className="guided-decision">
-      <span className="eyebrow">CONFIRME SOMENTE O QUE ESTÁ VENDO</span>
+      <div className="guided-decision__heading"><span><CowIcon size={19} />Confira no animal</span><ContextHelp title="Confirmar brinco"><p>Confirme somente o brinco que você está vendo no animal.</p><p>O BIPTAG decide a classificação e cruza possíveis trocas depois. Você só confirma o fato físico.</p><p>Use “Digitei o brinco errado” para corrigir o número, “Não consegui confirmar” para registrar a pendência ou “Ler outra tag” para cancelar esta leitura.</p></ContextHelp></div>
       <h2>{content.title}</h2>
       <p>{content.subtitle}</p>
       {decision.status === 'possible_typo' && <div className="tag-typo-comparison">
@@ -2747,11 +2748,14 @@ function GuidedDecision({
         </div>
       )}
       <div className="decision-number">{observed}</div>
-      <button className="button button--primary button--full button--field" disabled={busy} onClick={onConfirm}>{busy ? 'Salvando…' : content.confirmLabel}</button>
-      <button className="button button--secondary button--full" disabled={busy} onClick={onCorrect}>Digitei o brinco errado</button>
-      <button className="button button--ghost button--full" disabled={busy} onClick={onUnconfirmed}>Não consegui confirmar</button>
-      <button className="button button--ghost button--full" disabled={busy} onClick={onCancel}>Ler outra tag</button>
-      <small className="decision-hint">O BIPTAG decide a classificação e cruza possíveis trocas depois. Você só confirma o fato físico.</small>
+      <div className="guided-decision__actions">
+        <button type="button" className="button button--primary button--full button--field" disabled={busy} onClick={onConfirm}><CheckIcon size={18} />{busy ? 'Salvando…' : content.confirmLabel}</button>
+        <button type="button" className="button button--secondary button--full" disabled={busy} onClick={onCorrect}>Digitei o brinco errado</button>
+        <div className="guided-decision__alternatives">
+          <button type="button" className="button button--ghost button--full" disabled={busy} onClick={onUnconfirmed}>Não consegui confirmar</button>
+          <button type="button" className="button button--ghost button--full" disabled={busy} onClick={onCancel}>Ler outra tag</button>
+        </div>
+      </div>
     </div>
   );
 }
