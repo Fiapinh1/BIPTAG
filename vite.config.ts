@@ -13,7 +13,7 @@ export default defineConfig({
     } },
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['images/farm-summary-hero.webp', 'images/home-farm-illustration.webp', 'images/registration-tag-illustration.webp', 'images/audit-directory-illustration.webp', 'images/audit-review-illustration.webp', 'novas logos/favicon.ico', 'novas logos/logo-32x32.png', 'novas logos/logo-180x180.png', 'novas logos/logo-192x192.png', 'novas logos/logo-512x512.png'],
+      includeAssets: ['images/farm-summary-hero.webp', 'images/home-farm-illustration.webp', 'images/registration-tag-illustration.webp', 'images/audit-directory-illustration.webp', 'images/audit-review-illustration.webp', 'novas logos/favicon.ico', 'novas logos/logo-32x32.png', 'novas logos/logo-180x180.png', 'novas logos/logo-192x192.png', 'novas logos/logo-512x512.png', 'novas logos/logo-launch-192.png', 'novas logos/logo-launch-512.png'],
       manifest: {
         name: 'BIPTAG',
         id: '/',
@@ -28,14 +28,16 @@ export default defineConfig({
         lang: 'pt-BR',
         icons: [
           {
-            src: '/novas%20logos/logo-192x192.png',
+            src: '/novas%20logos/logo-launch-192.png',
             sizes: '192x192',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           },
           {
-            src: '/novas%20logos/logo-512x512.png',
+            src: '/novas%20logos/logo-launch-512.png',
             sizes: '512x512',
-            type: 'image/png'
+            type: 'image/png',
+            purpose: 'any'
           }
         ]
       },

@@ -29,6 +29,8 @@ Confira pelo menos larguras de 320, 360 e 390 px, uma tela baixa e uma tela maio
 - No campo manual, excesso de dígitos permanece visível em vermelho; o salvamento inválido continua bloqueado.
 - O cabeçalho, a logo oficial e as ilustrações devem abrir no primeiro acesso e após recarregar offline.
 - Confirme as telas de configurações, nova auditoria, consulta, revisão e auditoria finalizada.
+- A abertura deve aparecer antes do JavaScript, sem quadrado na logo, e desaparecer após o primeiro commit do React, sem atraso obrigatório. Confira 320 px, tela baixa, orientação horizontal e redução de movimento.
+- Após o cache assumir o controle, recarregue offline e confira a logo transparente. Navegar entre telas ou voltar ao app não deve repetir a abertura. A tela nativa do Android também requer conferência em um PWA instalado, pois não é reproduzida pelo navegador desktop.
 
 ## Auditoria de referência
 

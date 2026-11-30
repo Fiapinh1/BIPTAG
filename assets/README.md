@@ -4,8 +4,8 @@ Esta pasta guarda arquivos originais e referências. Ela não é copiada para o 
 
 | Pasta | Conteúdo |
 | --- | --- |
-| [brand/](brand/) | Logo oficial original e alternativa transparente original |
-| [prompts/](prompts/) | Textos de criação das cinco ilustrações do aplicativo |
+| [brand/](brand/) | Logo oficial original, alternativa anterior e matriz transparente da abertura |
+| [prompts/](prompts/) | Textos de criação das ilustrações e do recorte da logo de abertura |
 
 Os originais são [logo-original.png](brand/logo-original.png) e [biptag-logo-transparent-original.png](brand/biptag-logo-transparent-original.png). A organização moveu esses arquivos sem editar seus pixels.
 

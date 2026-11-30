@@ -1,0 +1,10 @@
+BIPTAG — recorte para abertura do app
+Ferramenta: image_gen integrada (edição com transparência).
+Origem da edição: public/novas logos/logo-512x512.png, derivado da logo oficial em assets/brand/logo-original.png.
+Matriz gerada: assets/brand/logo-launch-transparent-original.png (PNG RGBA 1254 × 1254).
+Exportações em uso: public/novas logos/logo-launch-192.png e logo-launch-512.png.
+As exportações foram dimensionadas com Canvas do navegador, com suavização de alta qualidade e transparência, sem retoque ou redesenho.
+O original e os ícones anteriores não foram sobrescritos.
+
+Prompt utilizado no resultado escolhido:
+Produce the transparent-background version of this EXACT 512 by 512 pixel official BIPTAG app icon. Output a 512x512 PNG and keep the input dimensions. Edit only the exterior background alpha, do not redraw any part of this logo. Preserve dark tag, green radio waves, WHITE cow, curved WHITE stripe and green hill; all shapes, positions and colors remain identical to the input. Remove the outer WHITE square background and the white circular hole at the top of the tag, retaining opaque white within the cow silhouette and the curved stripe. Preserve original comfortable square margins. Do not extend the green hill to the left: keep its pointed left tip exactly where it is in the input. No added border, ground, shadow, shape or text. Transparent PNG for PWA splash screens and app installation.

@@ -39,6 +39,8 @@ Os arquivos abaixo trabalham juntos e precisam manter seus endereços:
 
 Os endereços dos ícones em `public/novas logos/` foram preservados para evitar mudança desnecessária nas referências do aplicativo e da instalação PWA.
 
+O manifesto agora aponta para as variantes transparentes `logo-launch-192.png` e `logo-launch-512.png`, também incluídas no cache offline. O Android pode manter o ícone de abertura de uma instalação anterior por algum tempo: a atualização desse ícone depende do navegador/WebAPK. Confira primeiro a versão carregada e feche/reabra o aplicativo; não apague os dados do site para trocar a imagem. A animação da página e a abertura nativa são etapas distintas, descritas no [guia visual](identidade-visual.md).
+
 ## Banco remoto
 
 Publicar o frontend não executa as migrações SQL. A organização das pastas também não aplica schema ou reparo. Consulte [supabase/README.md](../supabase/README.md) antes de uma tarefa específica de banco.

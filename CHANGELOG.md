@@ -1,5 +1,12 @@
 # Histórico do BIPTAG Web
 
+## 2026-11-30 — Abertura com identidade BIPTAG
+
+- Variante transparente da logo oficial na abertura PWA, mantendo os originais e as URLs anteriores.
+- Entrada com fundo claro, ondas grafite/verde e animação discreta, adaptada a telas pequenas e à preferência por redução de movimento.
+- Abertura liberada assim que o React monta, sem tempo mínimo, dependência de rede ou mudança nos leitores e dados.
+- Logo incluída no cache offline e documentação das diferenças entre abertura nativa e animação da página.
+
 ## 2026-11-30 — Organização e documentação
 
 - Documentação atual em [docs/](docs/README.md), com guias de uso, arquitetura, desenvolvimento, dados, testes, publicação e identidade visual.

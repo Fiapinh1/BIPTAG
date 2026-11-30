@@ -28,10 +28,24 @@ Os recursos utilizados pelo app permanecem em `public/novas logos/` para conserv
 | [favicon.ico](<../public/novas logos/favicon.ico>) | Favicon |
 | [logo-32x32.png](<../public/novas logos/logo-32x32.png>) | Favicon PNG |
 | [logo-180x180.png](<../public/novas logos/logo-180x180.png>) | Apple Touch Icon |
-| [logo-192x192.png](<../public/novas logos/logo-192x192.png>) | Cabeçalho, recuperação e PWA |
-| [logo-512x512.png](<../public/novas logos/logo-512x512.png>) | PWA e referências de estilo |
+| [logo-192x192.png](<../public/novas logos/logo-192x192.png>) | Cabeçalho e recuperação |
+| [logo-512x512.png](<../public/novas logos/logo-512x512.png>) | Compatibilidade das URLs anteriores e referências de estilo |
+| [logo-launch-192.png](<../public/novas logos/logo-launch-192.png>) | Ícone PWA transparente 192 × 192 |
+| [logo-launch-512.png](<../public/novas logos/logo-launch-512.png>) | Abertura e ícone PWA transparente 512 × 512 |
 
 As referências são definidas em [index.html](../index.html), [vite.config.ts](../vite.config.ts), [WaveHeader.tsx](../src/components/WaveHeader.tsx) e na página de atualização. Não adicione arquivos de trabalho nesse diretório.
+
+## Abertura do aplicativo
+
+A abertura usa o recorte transparente da logo oficial em [logo-launch-512.png](<../public/novas logos/logo-launch-512.png>). O original aprovado permanece intacto. A alternativa transparente antiga em `assets/brand/` representa outra identidade e não deve substituir esta marca.
+
+O recorte foi preparado com a ferramenta integrada `image_gen`, com [matriz preservada em assets/brand/](../assets/brand/logo-launch-transparent-original.png). As versões públicas foram exportadas em 192/512 px, preservando o canal alfa. A origem, os destinos e o prompt escolhido estão em [app-launch-logo.prompt.txt](../assets/prompts/app-launch-logo.prompt.txt).
+
+O manifesto usa os PNGs 192/512 px com `purpose: any` e o fundo claro `#F5F7F6`. Não declare esses arquivos como `maskable`: eles não foram preparados com a área segura de um ícone adaptativo. Os ícones anteriores continuam disponíveis nas mesmas URLs para o cabeçalho, favicon, Apple e recuperação.
+
+[index.html](../index.html) e [app-launch.css](../src/styles/app-launch.css) mostram a identidade antes do JavaScript: logo sem moldura, nome, sinal discreto e ondas em grafite/verde. [AppLaunch.tsx](../src/components/AppLaunch.tsx) libera a tela após o primeiro commit do React. Não existe duração mínima, espera por rede/sincronização ou bloqueio de interação. A saída dura 200 ms, e `prefers-reduced-motion` desliga o movimento.
+
+A primeira tela do Android é gerada pelo navegador a partir do manifesto; ela não executa as animações HTML/CSS. Consulte a [documentação do Chrome sobre a abertura PWA](https://developer.chrome.com/docs/lighthouse/pwa/splash-screen). A transição animada pertence à página, depois dessa etapa nativa.
 
 ## Ilustrações
 
