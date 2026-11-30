@@ -10,6 +10,7 @@ import {
   detectReciprocalSwap,
   getPossibleTagTypos,
   markPendingTagsNotFound,
+  rebuildEffectiveState,
   saveReading,
   updateConfirmedTagAction
 } from '../src/services/audit-engine';
@@ -175,6 +176,63 @@ function conferenceConfirmedFor(rows: ReturnType<typeof buildAuditReportRows>, t
 
 beforeEach(async () => {
   await resetDb();
+});
+
+describe('Effective state persistence during field work', () => {
+  it('changes only the confirmed tag and preserves untouched sync metadata', async () => {
+    const { assignments } = await seedAudit(Array.from({ length: 120 }, (_, index) => ({
+      tag: `9840000${String(index + 1).padStart(8, '0')}`, animal: String(index + 1)
+    })));
+    const syncedAt = '2026-01-01T00:00:00.000Z';
+    await db.effectiveTagAssignments.toCollection().modify({ syncStatus: 'synced', updatedAt: syncedAt, syncedAt });
+    const before = await db.effectiveTagAssignments.toArray();
+    const assignment = assignments[0];
+    const record = await saveConfirmed({ tag: assignment.tagNumber, assignment, observed: assignment.expectedAnimal, status: 'correct' });
+    const after = await db.effectiveTagAssignments.toArray();
+    expect(after.filter((row) => row.tagNumber !== assignment.tagNumber)).toEqual(before.filter((row) => row.tagNumber !== assignment.tagNumber));
+    expect(after.filter((row) => row.syncStatus === 'pending')).toHaveLength(1);
+    expect(after.find((row) => row.tagNumber === assignment.tagNumber)).toMatchObject({
+      id: 'effective-0', effectiveAnimal: assignment.expectedAnimal, status: 'confirmed', currentRecordId: record.id, syncedAt, syncStatus: 'pending'
+    });
+    await rebuildEffectiveState(AUDIT_ID);
+    expect(await db.effectiveTagAssignments.toArray()).toEqual(after);
+  });
+
+  it('still rebuilds the complete result and restores missing or stale related states', async () => {
+    const { assignments } = await seedAudit([
+      { tag: '984000010514961', animal: '751' },
+      { tag: '984000010514962', animal: '752' },
+      { tag: '984000010514963', animal: '753' }
+    ]);
+    const previous = await saveConfirmed({ tag: assignments[1].tagNumber, assignment: assignments[1], observed: '752', status: 'correct' });
+    await db.effectiveTagAssignments.update('effective-1', { effectiveAnimal: 'outdated', status: 'pending', currentRecordId: null, relatedRecordId: 'outdated' });
+    await db.effectiveTagAssignments.delete('effective-2');
+    await saveConfirmed({ tag: assignments[0].tagNumber, assignment: assignments[0], observed: '751', status: 'correct' });
+    expect(await db.effectiveTagAssignments.get('effective-1')).toMatchObject({
+      effectiveAnimal: '752', status: 'confirmed', currentRecordId: previous.id, relatedRecordId: null
+    });
+    expect(await db.effectiveTagAssignments.where('[auditId+tagNumber]').equals([AUDIT_ID, assignments[2].tagNumber]).first()).toMatchObject({
+      originalAnimal: '753', effectiveAnimal: null, status: 'pending', sourceAssignmentId: assignments[2].id, currentRecordId: null, syncedAt: null
+    });
+    expect(await db.effectiveTagAssignments.count()).toBe(3);
+  });
+
+  it('retains physical evidence if the effective batch fails and can recover without duplicating the reading', async () => {
+    const { assignments } = await seedAudit([{ tag: '984000010514961', animal: '751' }]);
+    const before = await db.effectiveTagAssignments.toArray();
+    const failedWrite = vi.spyOn(db.effectiveTagAssignments, 'bulkPut').mockRejectedValueOnce(new Error('Storage unavailable'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let record: AuditRecord;
+    try {
+      record = await saveConfirmed({ tag: assignments[0].tagNumber, assignment: assignments[0], observed: '751', status: 'correct' });
+      expect(warning).toHaveBeenCalled();
+    } finally { failedWrite.mockRestore(); warning.mockRestore(); }
+    expect(await db.auditRecords.get(record!.id)).toMatchObject({ observedAnimal: '751', status: 'correct', isCurrent: true, syncStatus: 'pending' });
+    expect(await db.effectiveTagAssignments.toArray()).toEqual(before);
+    await rebuildEffectiveState(AUDIT_ID);
+    expect((await db.effectiveTagAssignments.get('effective-0'))?.currentRecordId).toBe(record!.id);
+    expect(await db.auditRecords.count()).toBe(1);
+  });
 });
 
 describe('Simple Excel report', () => {
@@ -364,7 +422,7 @@ describe('Optional actions after a correct confirmation', () => {
   it('rolls back the action if rebuilding the effective state fails', async () => {
     const { assignments } = await seedAudit([{ tag: '984000010514961', animal: '751' }]);
     const record = await saveConfirmed({ tag: assignments[0].tagNumber, assignment: assignments[0], observed: '751' });
-    const failingUpdate = vi.spyOn(db.effectiveTagAssignments, 'update').mockRejectedValueOnce(new Error('Storage unavailable'));
+    const failingUpdate = vi.spyOn(db.effectiveTagAssignments, 'bulkPut').mockRejectedValueOnce(new Error('Storage unavailable'));
     try {
       await expect(updateConfirmedTagAction({ auditId: AUDIT_ID, recordId: record.id, action: 'remove_tag' })).rejects.toThrow('Storage unavailable');
     } finally { failingUpdate.mockRestore(); }

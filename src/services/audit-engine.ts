@@ -140,45 +140,6 @@ export function defaultOperationalAction(status: RecordStatus): OperationalActio
   return 'investigate';
 }
 
-async function upsertEffective(input: {
-  auditId: string;
-  tagNumber: string;
-  originalAnimal: string | null;
-  effectiveAnimal: string | null;
-  status: EffectiveTagStatus;
-  sourceAssignmentId: string | null;
-  currentRecordId: string | null;
-  relatedRecordId: string | null;
-  now: string;
-}) {
-  const existing = await db.effectiveTagAssignments.where('[auditId+tagNumber]').equals([input.auditId, input.tagNumber]).first();
-  const payload = {
-    originalAnimal: input.originalAnimal,
-    effectiveAnimal: input.effectiveAnimal,
-    status: input.status,
-    sourceAssignmentId: input.sourceAssignmentId,
-    currentRecordId: input.currentRecordId,
-    relatedRecordId: input.relatedRecordId,
-    updatedAt: input.now,
-    syncStatus: 'pending' as const
-  };
-
-  if (existing) {
-    await db.effectiveTagAssignments.update(existing.id, payload);
-    return existing.id;
-  }
-
-  const id = newId('effective');
-  await db.effectiveTagAssignments.add({
-    id,
-    auditId: input.auditId,
-    tagNumber: input.tagNumber,
-    ...payload,
-    syncedAt: null
-  });
-  return id;
-}
-
 function statusForReconciledState(input: {
   assignment: TagAssignment | null;
   record: AuditRecord | null;
@@ -197,28 +158,34 @@ function statusForReconciledState(input: {
 }
 
 export async function rebuildEffectiveState(auditId: string) {
-  const now = new Date().toISOString();
-  const [assignments, records] = await Promise.all([
-    db.tagAssignments.where('auditId').equals(auditId).toArray(),
-    db.auditRecords.where('auditId').equals(auditId).toArray()
-  ]);
-  const reconciliation = deriveReconciliation(assignments, records);
-  const latestAnimalWithoutEarTagByTag = new Map<string, AuditRecord>();
-  for (const record of chronologicalRecords(records).filter((item) => item.status === 'animal_without_ear_tag' && item.isCurrent !== false)) {
-    latestAnimalWithoutEarTagByTag.set(record.tagNumber, record);
-  }
-  const notFoundTags = new Set(
-    records
-      .filter((record) => record.status === 'tag_not_found' && record.isCurrent !== false)
-      .map((record) => record.tagNumber)
-  );
+  // One snapshot and one batch replace the per-tag lookup/update round trips.
+  // Keep the full reconciliation: one reading can also displace another tag.
+  return db.transaction('rw', db.tagAssignments, db.auditRecords, db.effectiveTagAssignments, async () => {
+    const now = new Date().toISOString();
+    const [assignments, records, existingRows] = await Promise.all([
+      db.tagAssignments.where('auditId').equals(auditId).toArray(),
+      db.auditRecords.where('auditId').equals(auditId).toArray(),
+      db.effectiveTagAssignments.where('auditId').equals(auditId).toArray()
+    ]);
+    const existingByTag = new Map<string, EffectiveTagAssignment>();
+    for (const row of existingRows) {
+      if (!existingByTag.has(row.tagNumber)) existingByTag.set(row.tagNumber, row);
+    }
+    const reconciliation = deriveReconciliation(assignments, records);
+    const latestAnimalWithoutEarTagByTag = new Map<string, AuditRecord>();
+    for (const record of chronologicalRecords(records).filter((item) => item.status === 'animal_without_ear_tag' && item.isCurrent !== false)) {
+      latestAnimalWithoutEarTagByTag.set(record.tagNumber, record);
+    }
+    const notFoundTags = new Set(
+      records
+        .filter((record) => record.status === 'tag_not_found' && record.isCurrent !== false)
+        .map((record) => record.tagNumber)
+    );
 
-  await db.transaction('rw', db.effectiveTagAssignments, async () => {
+    const changes: EffectiveTagAssignment[] = [];
     for (const state of reconciliation.states) {
       const unresolvedPhysicalRecord = state.record ? null : latestAnimalWithoutEarTagByTag.get(state.tagNumber) ?? null;
-      await upsertEffective({
-        auditId,
-        tagNumber: state.tagNumber,
+      const payload = {
         originalAnimal: state.originalAnimal,
         effectiveAnimal: unresolvedPhysicalRecord ? state.originalAnimal : state.finalAnimal,
         status: unresolvedPhysicalRecord
@@ -231,13 +198,26 @@ export async function rebuildEffectiveState(auditId: string) {
             }),
         sourceAssignmentId: state.assignment?.id ?? null,
         currentRecordId: state.record?.id ?? unresolvedPhysicalRecord?.id ?? null,
-        relatedRecordId: state.record?.relatedRecordId ?? unresolvedPhysicalRecord?.relatedRecordId ?? null,
-        now
+        relatedRecordId: state.record?.relatedRecordId ?? unresolvedPhysicalRecord?.relatedRecordId ?? null
+      };
+      const existing = existingByTag.get(state.tagNumber);
+      const fields = Object.keys(payload) as Array<keyof typeof payload>;
+      if (existing && fields.every((field) => existing[field] === payload[field])) continue;
+      changes.push({
+        ...existing,
+        id: existing?.id ?? newId('effective'),
+        auditId,
+        tagNumber: state.tagNumber,
+        ...payload,
+        updatedAt: now,
+        syncedAt: existing?.syncedAt ?? null,
+        syncStatus: 'pending'
       });
     }
-  });
+    if (changes.length) await db.effectiveTagAssignments.bulkPut(changes);
 
-  return reconciliation;
+    return reconciliation;
+  });
 }
 
 export async function saveReading(input: {
