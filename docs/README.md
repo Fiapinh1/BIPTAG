@@ -1,6 +1,6 @@
 # Documentação do BIPTAG
 
-Revisada em 30/11/2026 a partir do código do repositório. A versão do pacote continua `0.3.0`; o banco local está na versão 8. Esses números representam coisas diferentes.
+Revisada em 09/12/2026 a partir do código do repositório. A versão do pacote continua `0.3.0`; o banco local está na versão 9. Esses números representam coisas diferentes.
 
 ## Guias atuais
 
@@ -9,7 +9,7 @@ Revisada em 30/11/2026 a partir do código do repositório. A versão do pacote 
 | [Funcionalidades](funcionalidades.md) | Fluxos usados no campo e limites atuais |
 | [Arquitetura](arquitetura.md) | Pastas, responsabilidades e fluxo dos dados |
 | [Desenvolvimento](desenvolvimento.md) | Instalação, comandos e manutenção |
-| [Dados e sincronização](dados.md) | IndexedDB, dados locais, conta e configuração |
+| [Dados, backups e recuperação](dados.md) | IndexedDB, fila, versões protegidas, conta, lixeira e configuração |
 | [Testes](testes.md) | Verificações automáticas e roteiro mobile |
 | [Publicação e atualização](publicacao.md) | GitHub, Vercel e PWA |
 | [Identidade visual](identidade-visual.md) | Cores, logos, SVGs e estilos |

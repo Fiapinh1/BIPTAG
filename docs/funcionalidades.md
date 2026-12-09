@@ -69,7 +69,7 @@ Uma tag vinculada ao animal na base não basta para afirmar que o animal procura
 
 A consulta mostra a última conferência confirmada vigente desse brinco na auditoria aberta, com data e horário. Leituras sem confirmação, conflitantes, não localizadas ou corrigidas para outro brinco não representam uma confirmação atual desse animal.
 
-As marcações ficam apenas neste aparelho. A lista de animais procurados permite retomar a busca; é possível editar a observação, remover a marcação ou marcar como encontrado.
+As marcações são usadas localmente e entram no backup do conjunto de cadastros e estrelas quando a conta está conectada. Recebê-las em outro aparelho exige escolher e restaurar um backup. A lista de animais procurados permite retomar a busca; é possível editar a observação, remover a marcação ou marcar como encontrado.
 
 ## Resumo, revisão e relatórios
 
@@ -80,6 +80,10 @@ As marcações ficam apenas neste aparelho. A lista de animais procurados permit
 É possível pausar, retomar e finalizar a auditoria. A finalização bloqueia novas leituras daquela auditoria, mantendo consulta, revisão e relatórios disponíveis. A revisão apresenta os resultados e as ações para avaliação humana. Excel e compartilhamento por WhatsApp não executam essas ações no Nedap.
 
 ## Offline, conta e atualização
+
+Cada conferência confirmada é salva primeiro no aparelho. O backup roda em segundo plano com conta e conexão, com indicação de pendência e da última confirmação. **Configurações → Conta e backups** oferece backup imediato, escolha manual de versões para receber, arquivo completo restaurável e lixeira local. Restaurar adiciona uma cópia independente; entrar na mesma conta em outro aparelho não substitui o trabalho local.
+
+Remover uma auditoria da lista usa **Mover para a lixeira**. A cópia local e os backups da conta são conservados. O arquivo JSON de backup inclui auditorias, cadastro inicial, estrelas e lixeira; o Excel continua sendo um relatório.
 
 Após carregar os arquivos necessários do PWA, os fluxos locais podem funcionar sem internet. Os dados ficam no armazenamento daquela origem e navegador. Veja os limites por tipo de dado em [dados e sincronização](dados.md).
 

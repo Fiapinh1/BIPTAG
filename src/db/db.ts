@@ -2,8 +2,12 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { AnimalWatch, Audit, AuditRecord, EffectiveTagAssignment, ImportIssue, KnownIssue, TagAssignment } from '../types/domain';
 import { generateId } from '../utils/id';
 import type { RegisteredTag, RegistrationFarm } from '../types/registration';
+import type { AuditTrash, BackupJob, BackupState } from '../types/backup';
 
 class BiptagDB extends Dexie {
+  backupStates!: EntityTable<BackupState, 'key'>;
+  backupJobs!: EntityTable<BackupJob, 'key'>;
+  auditTrash!: EntityTable<AuditTrash, 'id'>;
   registrationFarms!: EntityTable<RegistrationFarm, 'id'>;
   registeredTags!: EntityTable<RegisteredTag, 'id'>;
   audits!: EntityTable<Audit, 'id'>;
@@ -208,6 +212,11 @@ class BiptagDB extends Dexie {
 
     this.version(8).stores({
       animalWatches: 'id, farmKey, animal, status, &[farmKey+animal], [farmKey+status]'
+    });
+    this.version(9).stores({
+      backupStates: 'key, ownerId',
+      backupJobs: 'key, ownerId, sourceId',
+      auditTrash: 'id, deletedAt'
     });
   }
 }

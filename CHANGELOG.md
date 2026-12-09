@@ -1,5 +1,15 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-09 — Backups protegidos e recuperação manual
+
+- Removido o recebimento automático ao entrar na conta, durante o uso e nas telas de início/revisão.
+- Backups imutáveis por aparelho e auditoria, confirmação por UUID/hash, fila persistente, retomada e indicador de estado.
+- Receber uma versão exige seleção e confirmação; recuperação sempre cria novos IDs sem substituir o trabalho existente.
+- Lixeira local transacional; remover uma auditoria não apaga seus backups da conta.
+- Arquivo completo restaurável com auditorias, cadastro inicial, estrelas e lixeira.
+- Banco local versão 9, preservando as tabelas anteriores; migração remota aditiva com RLS e cópia protegida das auditorias antigas.
+- Leitores, validação, classificação e gravação local das conferências preservados.
+
 ## 2026-11-30 — Abertura com identidade BIPTAG
 
 - Variante transparente da logo oficial na abertura PWA, mantendo os originais e as URLs anteriores.

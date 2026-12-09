@@ -7,7 +7,7 @@ import { QuickStartGuide } from './QuickStartGuide';
 type Section = 'readers' | 'account' | 'app' | 'guide';
 const sections = {
   readers: { title: 'Leitores de tags', description: 'Conectar o bastão ou testar o NFC do celular.', icon: ScanIcon },
-  account: { title: 'Conta e auditorias', description: 'Entrar na conta e usar auditorias em outros aparelhos.', icon: UserIcon },
+  account: { title: 'Conta e backups', description: 'Proteger o trabalho e recuperar uma cópia quando precisar.', icon: UserIcon },
   app: { title: 'Instalar e atualizar', description: 'Colocar na tela inicial e manter o aplicativo atualizado.', icon: DownloadIcon },
   guide: { title: 'Como usar o BIPTAG', description: 'Passo a passo para cadastrar tags ou fazer uma auditoria.', icon: BookOpenIcon }
 };

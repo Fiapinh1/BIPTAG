@@ -34,8 +34,6 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   ChevronRightIcon,
-  CloudIcon,
-  CloudDownloadIcon,
   ClipboardIcon,
   CowIcon,
   HomeIcon,
@@ -63,7 +61,9 @@ import { useHHR5000, type HHR5000Reader } from './hooks/useHHR5000';
 import { isWebNfcSupported, startNfcReader } from './services/nfc';
 import { deriveReconciliation, hasPhysicalEvidence, isConfirmedEvidence, type ReconciledAnimalGap } from './services/reconciliation';
 import { isSupabaseConfigured, supabase } from './services/supabase';
-import { deleteAuditEverywhere, pullAuditsFromSupabase, syncAllAuditsToSupabase, syncAuditToSupabase } from './services/cloud-sync';
+import { moveAuditToTrash } from './services/backup-data';
+import { startDeviceBackups, requestDeviceBackup } from './services/backup-controller';
+import { BackupSettings, BackupStatusBar } from './components/BackupSettings';
 import {
   classifyReading,
   correctConfirmedReading,
@@ -273,31 +273,16 @@ function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [dialog, setDialog] = useState<AppDialogRequest | null>(null);
   const [cloudSession, setCloudSession] = useState<Session | null>(null);
-  const [pulledCloudUserId, setPulledCloudUserId] = useState<string | null>(null);
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(() => readStoredAuditId());
   const [directoryResetKey, setDirectoryResetKey] = useState(0);
   const [registrationFarmId, setRegistrationFarmId] = useState<string | null>(() => {
     try { return localStorage.getItem('biptag-registration-farm'); } catch { return null; }
   });
-  const autoSyncBusy = useRef(false);
   const bluetoothReadHandler = useRef<((tagNumber: string, rawValue: string) => void) | null>(null);
   const pendingAuditRead = useRef(false);
   const [settingsReturnView, setSettingsReturnView] = useState<View>('home');
 
   const audits = useLiveQuery(() => db.audits.orderBy('createdAt').reverse().toArray(), [], []);
-  const pendingSyncSignal = useLiveQuery(async () => {
-    const [records, effective, known] = await Promise.all([
-      db.auditRecords.where('syncStatus').equals('pending').count(),
-      db.effectiveTagAssignments.where('syncStatus').equals('pending').count(),
-      db.knownIssues.where('syncStatus').equals('pending').count()
-    ]);
-    return `${records}:${effective}:${known}`;
-  }, [], '0:0:0');
-  const auditUpdateSignal = useMemo(
-    () => audits.map((audit) => `${audit.id}:${audit.status}:${audit.updatedAt}`).join('|'),
-    [audits]
-  );
-
   const selectedAudit = useMemo(() => {
     if (!audits.length || !selectedAuditId) return null;
     return audits.find((audit) => audit.id === selectedAuditId) ?? null;
@@ -410,7 +395,6 @@ function App() {
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setCloudSession(nextSession);
-      if (!nextSession) setPulledCloudUserId(null);
     });
 
     return () => {
@@ -419,96 +403,12 @@ function App() {
     };
   }, []);
 
-  async function syncAllInBackground() {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession || autoSyncBusy.current) return;
-    autoSyncBusy.current = true;
-    try {
-      await syncAllAuditsToSupabase();
-    } catch (err) {
-      console.warn('Nao foi possivel sincronizar automaticamente com o Supabase.', err);
-    } finally {
-      autoSyncBusy.current = false;
-    }
-  }
-
-  async function syncCreatedAuditInBackground(auditId: string) {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    if (autoSyncBusy.current) {
-      window.setTimeout(() => void syncCreatedAuditInBackground(auditId), 1800);
-      return;
-    }
-    autoSyncBusy.current = true;
-    try {
-      await syncAuditToSupabase(auditId);
-      setToast('Auditoria salva no banco. Ela ja pode aparecer nos outros dispositivos.');
-    } catch (err) {
-      console.warn('Nao foi possivel sincronizar a auditoria criada com o Supabase.', err);
-      setToast('Auditoria salva neste aparelho. Abra Configuracao para sincronizar com o banco.');
-    } finally {
-      autoSyncBusy.current = false;
-    }
-  }
-
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    void syncAllInBackground();
-    const timer = window.setInterval(() => void syncAllInBackground(), 45000);
-    return () => window.clearInterval(timer);
-  }, [online, cloudSession?.user.id]);
+    if (cloudSession?.user.id) return startDeviceBackups(cloudSession.user.id);
+  }, [cloudSession?.user.id]);
 
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    const timer = window.setInterval(() => {
-      pullAuditsFromSupabase().catch((err) => console.warn('Nao foi possivel atualizar auditorias do Supabase.', err));
-    }, 60000);
-    return () => window.clearInterval(timer);
-  }, [online, cloudSession?.user.id]);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    const timer = window.setTimeout(() => void syncAllInBackground(), 5000);
-    return () => window.clearTimeout(timer);
-  }, [pendingSyncSignal, auditUpdateSignal, online, cloudSession?.user.id]);
-
-  useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession || pulledCloudUserId === cloudSession.user.id) return;
-    setPulledCloudUserId(cloudSession.user.id);
-    pullAuditsFromSupabase()
-      .then((result) => {
-        if (result.audits) setToast(`${result.audits} auditoria(s) carregada(s) do banco de dados.`);
-      })
-      .catch((err) => console.warn('Nao foi possivel carregar auditorias do Supabase.', err));
-  }, [online, cloudSession?.user.id, pulledCloudUserId]);
-
-  useEffect(() => {
-    if (view !== 'home' || !isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    pullAuditsFromSupabase().catch((err) => console.warn('Nao foi possivel atualizar auditorias na Home.', err));
-  }, [view, online, cloudSession?.user.id]);
-
-  useEffect(() => {
-    if (!['issues', 'knownIssues'].includes(view) || !isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    pullAuditsFromSupabase()
-      .then((result) => {
-        if (result.records || result.issues || result.knownIssues || result.effectiveAssignments) {
-          setToast('Revisao atualizada com dados do banco.');
-        }
-      })
-      .catch((err) => console.warn('Nao foi possivel atualizar a Revisao pelo Supabase.', err));
-  }, [view, online, cloudSession?.user.id]);
-
-  function syncAuditInBackground(auditId: string) {
-    if (!isSupabaseConfigured || !supabase || !online || !cloudSession) return;
-    if (autoSyncBusy.current) {
-      window.setTimeout(() => syncAuditInBackground(auditId), 1800);
-      return;
-    }
-    autoSyncBusy.current = true;
-    syncAuditToSupabase(auditId)
-      .catch((err) => console.warn('Nao foi possivel sincronizar a auditoria com o Supabase.', err))
-      .finally(() => {
-        autoSyncBusy.current = false;
-      });
-  }
+  function syncCreatedAuditInBackground(_auditId: string) { requestDeviceBackup(); }
+  function syncAuditInBackground(_auditId: string) { requestDeviceBackup(); }
 
   async function chooseAudit(audit: Audit) {
     setSelectedAuditId(audit.id);
@@ -520,19 +420,19 @@ function App() {
 
   async function deleteAudit(audit: Audit) {
     const ok = await appDialog.confirm({
-      title: 'Excluir auditoria?',
-      message: `A auditoria de ${audit.farmName} sera removida deste aparelho${cloudSession ? ' e do banco de dados' : ''}. Essa acao nao altera o Nedap.`,
-      confirmLabel: 'Excluir auditoria',
+      title: 'Mover para a lixeira?',
+      message: `A auditoria de ${audit.farmName} sairá da lista deste aparelho. Você poderá recuperá-la em Configurações → Conta e backups → Lixeira. Os backups da conta serão mantidos.`,
+      confirmLabel: 'Mover para a lixeira',
       cancelLabel: 'Cancelar',
       tone: 'danger'
     });
     if (!ok) return;
 
     try {
-      await deleteAuditEverywhere(audit.id);
+      await moveAuditToTrash(audit.id);
       setSelectedAuditId(null);
       setView('home');
-      setToast('Auditoria excluida.');
+      setToast('Auditoria guardada na lixeira deste aparelho.');
     } catch (err) {
       await appDialog.alert({
         title: 'Nao foi possivel excluir',
@@ -568,6 +468,7 @@ function App() {
       <WaveHeader online={online} onHome={() => void navigate('home', true)} onSettings={() => void navigate('settings')} />
 
       <main className="main-content">
+        <BackupStatusBar connected={Boolean(cloudSession)} />
         {view === 'home' && <AppUpdateNotice />}
         {view === 'home' && <ReaderSetupNotice reader={hhr5000} onSettings={() => void navigate('settings')} />}
         {view !== 'home' && view !== 'audit' && view !== 'registration' && view !== 'settings' && view !== 'lookup' && view !== 'issues' && <PageNavigation onHome={() => void navigate('home', true)}
@@ -615,7 +516,7 @@ function App() {
         {view === 'knownIssues' && (
           <KnownIssuesView audit={selectedAudit} onNeedImport={() => setView('import')} setToast={setToast} />
         )}
-        {view === 'settings' && <CloudSettingsView activeAudit={selectedAudit} setToast={setToast} reader={hhr5000}
+        {view === 'settings' && <CloudSettingsView setToast={setToast} reader={hhr5000}
           onHome={() => void navigate('home', true)} onBack={selectedAudit || backView !== 'home' ? () => void navigate(backView) : undefined} backHint={viewTitles[backView]} />}
         {view === 'registration' && <TagRegistration farmId={registrationFarmId} farmNames={audits.map((audit) => audit.farmName)}
           onSelectFarm={setRegistrationFarmId} onHome={() => void navigate('home', true)} reader={hhr5000} bluetoothReadHandler={bluetoothReadHandler}
@@ -3325,8 +3226,8 @@ function showEffectiveDetails(item: EffectiveTagAssignment) {
   });
 }
 
-function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, backHint }: {
-  activeAudit: Audit | null; setToast: (value: string) => void; reader: HHR5000Reader;
+function CloudSettingsView({ setToast, reader, onHome, onBack, backHint }: {
+  setToast: (value: string) => void; reader: HHR5000Reader;
   onHome: () => void; onBack?: () => void; backHint: string;
 }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -3363,8 +3264,7 @@ function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, back
         password
       });
       if (error) throw error;
-      setMessage('Conta conectada. Agora as auditorias podem sincronizar entre dispositivos.');
-      void pullNow();
+      setMessage('Conta conectada. O backup é automático; receber auditorias de outro aparelho é uma escolha sua.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Nao foi possivel entrar.');
     } finally {
@@ -3388,7 +3288,6 @@ function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, back
         return;
       }
       setMessage('Conta criada e conectada. Use o mesmo e-mail e senha no celular.');
-      void syncNow();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Nao foi possivel criar a conta.');
     } finally {
@@ -3411,36 +3310,6 @@ function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, back
     }
   }
 
-  async function syncNow() {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const result = await syncAllAuditsToSupabase();
-      const summary = `Auditorias enviadas: ${result.audits} auditoria(s), com ${result.records} leituras. Agora você pode abri-las em outro aparelho usando esta conta.`;
-      setMessage(summary);
-      setToast(summary);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Nao foi possivel sincronizar.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pullNow() {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const result = await pullAuditsFromSupabase();
-      const summary = `Auditorias recebidas: ${result.audits} auditoria(s), com ${result.records} leituras. Elas estão disponíveis no início.`;
-      setMessage(summary);
-      setToast(summary);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Nao foi possivel baixar as auditorias.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return <SettingsWorkspace readerConnected={reader.status === 'conectado'} accountConnected={Boolean(session)} accountEmail={session?.user.email}
     onHome={onHome} onBack={onBack} backHint={backHint}
     readers={<ReaderPermissionsPanel reader={reader} />}
@@ -3448,7 +3317,7 @@ function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, back
     account={<section className="account-settings" aria-label="Sua conta e suas auditorias">
       <div className="experience-card account-settings__intro">
         <span className="experience-icon"><UserIcon size={25} /></span>
-        <div><h2>{session ? 'Conta conectada' : 'Suas auditorias em outros aparelhos'}</h2><p>{session ? session.user.email : 'Use o mesmo e-mail e senha no celular e no computador para compartilhar as auditorias.'}</p></div>
+        <div><h2>{session ? 'Conta conectada' : 'Suas auditorias em outros aparelhos'}</h2><p>{session ? session.user.email : 'Use sua conta para proteger o trabalho e escolher quais backups abrir em cada aparelho.'}</p></div>
       </div>
       {isSupabaseConfigured ? <div className="form-card sync-card">
         {!session ? <>
@@ -3461,15 +3330,11 @@ function CloudSettingsView({ activeAudit, setToast, reader, onHome, onBack, back
           <button className="button button--ghost button--full" disabled={busy || !email.trim() || password.length < 6} onClick={() => void createAccountWithPassword()}>Criar conta com este e-mail</button>
           <small>Ainda não tem conta? Preencha o e-mail e escolha uma senha. Depois toque em criar conta.</small>
         </> : <>
-          <div className="account-settings__step"><CloudIcon size={25} /><div><h3>Enviar deste aparelho</h3><p>Disponibilize todas as auditorias salvas aqui para os outros aparelhos da sua conta.</p></div></div>
-          <button className="button button--primary button--full" disabled={busy} onClick={() => void syncNow()}><CloudIcon /> Enviar auditorias</button>
-          <div className="account-settings__step"><CloudDownloadIcon size={25} /><div><h3>Receber neste aparelho</h3><p>Abra aqui as auditorias enviadas de outro celular ou computador.</p></div></div>
-          <button className="button button--secondary button--full" disabled={busy} onClick={() => void pullNow()}><CloudDownloadIcon /> Receber auditorias</button>
           <button className="button button--ghost button--full" disabled={busy} onClick={() => void signOut()}><LogOutIcon size={19} /> Sair da conta</button>
         </>}
         {message && <div className="inline-status" role="status">{message}</div>}
       </div> : <div className="experience-card"><h3>Conta indisponível neste acesso</h3><p>Você pode continuar trabalhando com os dados salvos neste aparelho.</p></div>}
-      <div className="experience-tip"><CloudIcon size={21} /><div><strong>O que é compartilhado?</strong><p>A conta compartilha auditorias. Os cadastros de novas tags ficam neste aparelho e podem ser exportados em planilha.</p>{activeAudit && <small>Auditoria selecionada: {activeAudit.farmName}.</small>}</div></div>
+      <BackupSettings userId={session?.user.id} onMessage={setToast} confirm={message => appDialog.confirm({title: 'Recuperar uma cópia?', message, confirmLabel: 'Restaurar como cópia', cancelLabel: 'Cancelar'})} />
     </section>}
   />;
 }

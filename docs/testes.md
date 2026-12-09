@@ -6,7 +6,7 @@
 npm run check
 ```
 
-O comando executa links locais da documentação, TypeScript, Vitest e build/PWA. Os testes estão em [tests/](../tests/). Nesta revisão funcional havia **221 testes em 16 arquivos**; novos testes podem alterar essa quantidade.
+O comando executa links locais da documentação, TypeScript, Vitest e build/PWA. Os testes estão em [tests/](../tests/). A revisão de backups acrescenta casos de fila, troca de conta, integridade, recuperação, lixeira e migração da versão 8 para a 9.
 
 | Grupo | O que verificar |
 | --- | --- |
@@ -16,8 +16,24 @@ O comando executa links locais da documentação, TypeScript, Vitest e build/PWA
 | Cadastro inicial | Padrões, duplicidade, correções, exclusão e exportação |
 | Animais procurados | Brinco/fazenda, estado encontrado, confirmação vigente e atualização do banco |
 | PWA | Instalação, atualização e proteção de formulários em uso |
+| Backups | Confirmação exata, envio interrompido, leitura em voo, conta, versões, cópias e recuperação sem sobrescrita |
 
 Os testes de persistência usam IndexedDB em memória por meio de `fake-indexeddb`. Eles não devem consultar dados reais de uma conta. Para verificações de navegador, use um perfil temporário e bloqueie as chamadas remotas quando o objetivo for apenas interface ou dados locais.
+
+## Recuperação e dois aparelhos
+
+Os testes unitários de backup cobrem envio interrompido, leitura/correção durante um envio, confirmação incorreta ou tardia, fila após reabertura, troca de conta, retorno a uma versão já confirmada, conteúdo danificado, 1.201 registros, restauração independente, lixeira sem exclusão remota e reversão completa de um arquivo cuja última entrada falha. Os testes de migração cobrem bancos já preenchidos nas versões 7 e 8.
+
+Na verificação de navegador, use duas sessões isoladas e uma conta de teste. As verificações de interface realizadas nesta revisão interceptaram as chamadas de rede com dados fictícios; a função/permissões reais do servidor foram verificadas separadamente com transação e rollback.
+
+1. Faça uma conferência no celular com um envio deliberadamente em andamento. A próxima leitura deve ser liberada sem esperar pela rede, e uma confirmação antiga não deve encobrir a alteração nova.
+2. Abra o computador com a mesma conta. Confirme que nenhum catálogo/backup é recebido ou aplicado automaticamente.
+3. Consulte o catálogo por ação manual, escolha uma versão e confirme **Restaurar como cópia**. Confira IDs independentes, base, referências do histórico e identificação da cópia na lista.
+4. Mova a cópia do computador para a lixeira. A auditoria do celular e as versões no servidor precisam permanecer intactas; não deve existir requisição `DELETE`.
+5. Faça outra conferência sem internet, aguarde sua entrada na fila e recarregue offline. Os dados e o UUID pendente precisam sobreviver. Reconecte e confira a confirmação sem duplicação da mesma versão.
+6. Confirme que as versões anteriores continuam selecionáveis. Exporte o arquivo completo, restaure uma cópia e verifique que os dados existentes não foram substituídos.
+
+O cenário integrado acima passou com as leituras NFC simuladas. A gravação durante o envio levou cerca de 104 ms na base pequena e 915 ms na base de 590 tags com CPU desacelerada em 4×. São medições locais, sem garantia de tempo em todos os aparelhos ou redes. O teste real com o bastão e o telefone continua recomendado na rotina de validação do produto.
 
 ## Interface mobile
 

@@ -1,58 +1,72 @@
-# Dados locais e sincronização
+# Dados locais, backups e recuperação
 
-## IndexedDB
+## Gravação no aparelho
 
-O banco [biptag-db](../src/db/db.ts) é definido pelo Dexie e está na versão **8**. A persistência pertence ao navegador e à origem do site, não à pasta dos fontes. `localhost`, um endereço de preview e o domínio publicado têm armazenamentos distintos.
+O [banco biptag-db](../src/db/db.ts) usa Dexie/IndexedDB e está na versão **9**. Uma conferência confirmada é gravada localmente antes de qualquer envio. O backup não faz parte do caminho que precisa terminar para liberar a próxima leitura.
 
-| Tabela local | Responsabilidade | Sincronização de auditorias |
+O armazenamento pertence ao navegador e à origem do site. `localhost`, preview e domínio publicado têm bancos separados. Fechar o app normalmente conserva o trabalho; limpar os dados do site pode removê-lo. A proteção adicional de armazenamento persistente é solicitada pelo usuário nas configurações e depende do navegador.
+
+| Tabelas locais | Conteúdo | Proteção adicional |
 | --- | --- | --- |
-| `audits` | Fazenda, arquivo, estado e datas da auditoria | Sim, com conta e ambiente compatível |
-| `tagAssignments` | Base importada | Sim |
-| `effectiveTagAssignments` | Interpretação efetiva dos vínculos | Sim, quando a tabela remota está disponível |
-| `auditRecords` | Evidências, decisões e histórico de correções | Sim |
-| `importIssues` | Avisos da importação | Sim |
-| `knownIssues` | Erros de SmartTags | Sim, quando a tabela remota está disponível |
-| `registrationFarms` | Fazendas do cadastro inicial | Não; apenas local |
-| `registeredTags` | Vínculos cadastrados sem auditoria | Não; apenas local |
-| `animalWatches` | Animais procurados por fazenda e brinco | Não; apenas local |
+| `audits`, `tagAssignments`, `effectiveTagAssignments`, `auditRecords`, `importIssues`, `knownIssues` | Auditoria, base, evidências, histórico, interpretação e erros de SmartTags | Versões de backup por auditoria |
+| `registrationFarms`, `registeredTags`, `animalWatches` | Cadastro sem auditoria e animais procurados | Versões de backup do conjunto de cadastros/marcações |
+| `backupStates` | Conta vinculada ao conjunto e última confirmação recebida | Metadados locais; não substituem os dados de campo |
+| `backupJobs` | Última versão pendente de cada conjunto, com UUID, hashes e conteúdo | Fila persistente de envio |
+| `auditTrash` | Cópia completa antes de retirar uma auditoria da lista | Recuperação local e inclusão no backup em arquivo |
 
-O estado efetivo não substitui a evidência física. A reconciliação é definida em [reconciliation.ts](../src/services/reconciliation.ts) e a gravação em [audit-engine.ts](../src/services/audit-engine.ts).
+As migrações anteriores continuam em `db.ts`. A versão 9 apenas acrescenta três tabelas. Os testes verificam a conservação de bancos existentes nas versões 7 e 8, sem apagar ou reclassificar leituras.
 
-## Migrações locais
+## Backup automático
 
-As versões antigas permanecem em `db.ts` para atualizar bancos já instalados. A versão 7 acrescentou o cadastro inicial; a versão 8 acrescentou os animais procurados. As novas tabelas não exigem apagar as anteriores.
+[backup-controller.ts](../src/services/backup-controller.ts) acompanha alterações locais e agenda o trabalho em segundo plano. O primeiro envio é agendado após aproximadamente 3 segundos. Os ciclos seguintes respeitam um intervalo mínimo de 15 segundos, com verificação periódica de 20 segundos enquanto o app está aberto. O sistema operacional pode suspender tarefas quando o aplicativo está em segundo plano.
 
-Não renomeie tabelas, altere índices únicos ou remova versões antigas como parte de uma limpeza de pastas. O [teste de atualização](../tests/animal-watches-upgrade.test.ts) verifica a preservação de dados da versão 7 ao abrir a versão 8.
+Com uma conta conectada, [backup-queue.ts](../src/services/backup-queue.ts) captura cada auditoria em uma transação de leitura consistente. Cadastro inicial e estrelas formam outro conjunto. Alterações ainda não confirmadas são consolidadas na fila; a fonte continua sendo o IndexedDB, inclusive se o app fechar antes da próxima captura.
 
-## Estado de navegação e rascunhos
+Cada conjunto é vinculado à primeira conta que o protegeu. Trocar de conta não reatribui nem envia automaticamente os conjuntos já vinculados à outra conta. A tela informa essa condição. Uma restauração escolhida pelo usuário cria dados independentes e pode ser protegida pela conta atual.
 
-O app usa armazenamento do navegador para restaurar a tela e a auditoria selecionadas, além de preferências e rascunhos do cadastro. Esses dados não são um backup do IndexedDB. Alterar a pasta do código não altera o banco se a origem permanecer a mesma; alterar host, protocolo ou porta cria outro contexto de armazenamento.
+O conteúdo é uma versão completa restaurável, comprimida com gzip quando suportado. Apenas conjuntos alterados geram uma nova versão. Não há envio de toda a base a cada leitura nem deduplicação destrutiva de versões antigas.
 
-## Conta e Supabase
+[cloud-sync.ts](../src/services/cloud-sync.ts) envia cada versão para `biptag_store_backup`. A confirmação precisa corresponder ao UUID, à conta e aos dois hashes esperados, com data recebida do servidor. Um envio sem resposta por 15 segundos permanece pendente. A repetição do mesmo UUID é idempotente.
 
-O cliente já implementa autenticação e sincronização opcional das auditorias. A implementação está em [supabase.ts](../src/services/supabase.ts), [cloud-sync.ts](../src/services/cloud-sync.ts) e nas telas de conta em [App.tsx](../src/App.tsx). Não se trata apenas de uma funcionalidade futura, como descrito em parte do material histórico.
+Uma leitura ou correção feita durante o envio não é marcada como protegida pela confirmação anterior. A fila só remove o item quando seu UUID ainda é o mesmo. Os campos históricos `syncStatus` não são modificados em massa e não são mais a indicação de backup para o usuário.
 
-O cliente espera `audits`, `tag_assignments`, `effective_tag_assignments`, `audit_records`, `import_issues` e `known_issues` no ambiente remoto. Há tratamento de compatibilidade para tabelas/colunas ausentes; uma tabela não disponível não deve ser descrita como sincronizada com sucesso.
+Sem internet, os dados e a fila ficam no aparelho. Ao voltar a conexão ou reabrir o app, o processamento tenta continuar. O indicador distingue envio, confirmação, pendência e falha. Confirmação de uma versão anterior não significa que alterações posteriores já chegaram ao servidor.
 
-Esta documentação descreve o contrato do código. Não comprova que todo projeto remoto esteja provisionado nem que todos os registros do aparelho já tenham sido enviados. Para os arquivos SQL, veja [supabase/README.md](../supabase/README.md).
+## Proteção no servidor
 
-### Variáveis de configuração
+A [migração protected_device_backups](../supabase/migrations/20261209132701_protected_device_backups.sql) foi aplicada ao projeto BIPTAG em 09/12/2026. Ela acrescenta:
 
-| Variável | Uso |
-| --- | --- |
-| `VITE_SUPABASE_URL` | URL pública do projeto |
-| `VITE_SUPABASE_ANON_KEY` | Chave pública/anon utilizada pelo cliente |
+- `biptag_backups`: versões independentes por conta, auditoria/conjunto e aparelho, sem vínculo de exclusão com as tabelas antigas de auditoria;
+- `biptag_backup_catalog`: visão com `security_invoker` que lista a versão mais recente de cada conjunto/aparelho;
+- `biptag_store_backup`: função `security invoker` que grava atomicamente e retorna o comprovante da versão;
+- uma cópia inicial das quatro auditorias antigas, com seus 396 registros de histórico, sem modificar ou excluir as tabelas originais.
 
-Os valores de exemplo estão em [.env.example](../.env.example). Variáveis `VITE_` fazem parte do código entregue ao navegador; nunca coloque uma chave de serviço ou outro segredo nelas.
+Contas autenticadas têm somente `SELECT` e `INSERT` na tabela nova, com RLS de propriedade. Não têm `UPDATE`, `DELETE` ou `TRUNCATE`. Acesso anônimo à tabela e à função foi revogado. Repetir um UUID com conteúdo diferente falha. O hash dos bytes recebidos é validado pelo banco e novamente pelo cliente ao receber uma versão.
 
-O código atual contém URL e chave pública de fallback. Se uma das variáveis estiver ausente, a configuração pode combinar um valor de ambiente com um fallback. Defina o par completo para usar outro projeto. A remoção ou mudança desse comportamento exige uma tarefa própria; não foi feita na organização das pastas.
+Os testes SQL verificaram isolamento entre contas, dois dispositivos, repetição de envio, imutabilidade, rejeição de conteúdo inválido e ausência de permissão para alterar/apagar. A cópia inicial foi verificada por contagem e integridade. O diagnóstico de segurança não apontou problema nas tabelas/visão/função novas; existe um aviso anterior de configuração de proteção de senhas no Auth, fora desta alteração.
 
-Os arquivos `.env*` são ignorados pelo Git, com exceção de `.env.example`. Não publique o conteúdo do `.env` em issues, diagnósticos ou guias.
+Não há descarte automático das versões. O espaço ocupado cresce com o uso; uma política futura de retenção precisa preservar pontos de recuperação e ter escopo explícito. Versões da aplicação anteriores a esta migração ainda podem escrever nas tabelas antigas, mas não têm uma rotina que sobrescreva ou apague os backups novos. Atualize os aparelhos antes de usar o fluxo novo.
 
-## Conservação e recuperação
+## Receber e recuperar: escolha manual
 
-Fechar o navegador não equivale a apagar o banco. Entretanto, limpar os dados do site, usar outro navegador ou desinstalar com remoção de armazenamento pode retirar o acesso aos dados locais.
+Em **Configurações → Conta e backups → Escolher backup para receber**, o usuário consulta o catálogo. A consulta não escreve no banco local. Cada item informa fazenda/conjunto, aparelho, data e quantidade de registros. **Ver versões anteriores** pagina o histórico daquele conjunto/aparelho; receber um backup traz o conteúdo integral de uma única versão, sem o limite de linhas das consultas de registros antigas.
 
-A exportação Excel é um relatório dos registros e vínculos; não é uma cópia completa restaurável do banco. A sincronização de auditorias também não cobre cadastros iniciais ou estrelas. Preserve esses limites ao orientar usuários sobre recuperação.
+**Restaurar como cópia** verifica a integridade e pede confirmação. [backup-data.ts](../src/services/backup-data.ts) insere novos IDs e remapeia as referências internas em uma transação. A interpretação efetiva da cópia é recalculada pelo motor existente a partir das evidências, cobrindo uma captura entre a gravação física e a atualização da interpretação. A auditoria existente não é atualizada. A fazenda mantém o nome para que a busca e as marcações por brinco continuem funcionando; a lista identifica a cópia recuperada.
 
-Mover ou remover arquivos deste repositório não deve executar operações de limpeza do armazenamento do navegador nem SQL no ambiente remoto.
+Cadastros recuperados entram em fazendas separadas com sufixo de recuperação, preservando vínculos existentes. Estrelas já existentes para o mesmo brinco/fazenda permanecem como estão. Backups anteriores do servidor são convertidos apenas ao selecionar sua recuperação.
+
+Entrar na conta, abrir a tela inicial ou entrar em Revisão não baixa nem aplica dados de outro aparelho. Os recebimentos periódicos e o recebimento automático ao fazer login foram removidos.
+
+## Lixeira e arquivo completo
+
+**Mover para a lixeira** primeiro guarda a auditoria completa e depois retira os dados da lista, na mesma transação. Se guardar a cópia falhar, a retirada inteira é revertida. Nenhum `DELETE` é enviado à nuvem. A última versão da lixeira também pode completar seu backup pendente. Recuperar da lixeira cria uma cópia e conserva a entrada original na lixeira.
+
+[backup-file.ts](../src/services/backup-file.ts) produz o arquivo `.json` completo, com auditorias, cadastros, estrelas e lixeira. A geração usa uma leitura consistente. A restauração verifica formato/hashes de todos os conjuntos antes de escrever e usa uma transação para a operação inteira. Falha em qualquer conjunto não deixa restauração parcial.
+
+O Excel permanece um relatório; o arquivo JSON é a cópia restaurável. Guarde o arquivo fora do aparelho e em local seguro. Backup na nuvem só protege alterações cujo recebimento foi confirmado: sem conexão, a perda física do aparelho ainda pode retirar alterações não enviadas.
+
+## Configuração e origens
+
+O cliente Supabase permanece em [supabase.ts](../src/services/supabase.ts), com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`. Defina o par completo ao usar outro projeto; há URL e chave pública de fallback no código anterior. Variáveis `VITE_` são públicas: nunca inclua uma chave de serviço.
+
+`.env*` é ignorado pelo Git, exceto [.env.example](../.env.example). Tokens e senhas não entram em arquivos de backup. Preferências, tela selecionada e rascunhos de digitação não equivalem a conferências confirmadas e não são uma garantia de backup.

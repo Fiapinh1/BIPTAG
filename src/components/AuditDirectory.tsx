@@ -6,7 +6,10 @@ import { scrollPageToTop } from '../services/page-scroll';
 type AuditGroup = 'in_progress' | 'finished';
 const groups = { in_progress: { label: 'Em andamento', icon: ClockIcon }, finished: { label: 'Concluídas', icon: CheckIcon } };
 const groupOf = (audit: Audit): AuditGroup => audit.status === 'finished' ? 'finished' : 'in_progress';
-const activityOf = (audit: Audit) => audit.lastActivityAt || audit.updatedAt || audit.createdAt;
+const activityOf = (audit: Audit) => {
+  const activity = audit.lastActivityAt || audit.updatedAt || audit.createdAt;
+  return audit.recovery && Date.parse(audit.recovery.restoredAt) > Date.parse(activity) ? audit.recovery.restoredAt : activity;
+};
 const searchable = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 
 export function AuditDirectory({ audits, onBack, onOpen, onResume, onCreate, onDelete }: {
@@ -70,7 +73,7 @@ export function AuditDirectory({ audits, onBack, onOpen, onResume, onCreate, onD
         return <li className="audit-directory__card" key={audit.id}>
           <button className="audit-directory__open" onClick={() => onOpen(audit)} aria-label={`Abrir auditoria de ${audit.farmName}`}>
             <span className="audit-directory__farm-icon"><FarmIcon size={25} /></span>
-            <span className="audit-directory__farm-copy"><strong>{audit.farmName}</strong><span className="audit-directory__meta"><span><TagIcon size={12} />{(audit.validTags ?? audit.totalTags).toLocaleString('pt-BR')} tags</span><span><CalendarIcon size={12} />{new Date(activityOf(audit)).toLocaleDateString('pt-BR')}</span></span><span className={`audit-directory__status ${finished ? 'is-finished' : ''}`}><Icon size={12} />{finished ? 'Concluída' : 'Em andamento'}</span></span>
+            <span className="audit-directory__farm-copy"><strong>{audit.farmName}</strong>{audit.recovery && <small className="audit-directory__recovered">Cópia recuperada</small>}<span className="audit-directory__meta"><span><TagIcon size={12} />{(audit.validTags ?? audit.totalTags).toLocaleString('pt-BR')} tags</span><span><CalendarIcon size={12} />{new Date(activityOf(audit)).toLocaleDateString('pt-BR')}</span></span><span className={`audit-directory__status ${finished ? 'is-finished' : ''}`}><Icon size={12} />{finished ? 'Concluída' : 'Em andamento'}</span></span>
             <ChevronRightIcon className="audit-directory__chevron" size={21} />
           </button>
           <details className="audit-directory__options" onToggle={event => {
@@ -79,7 +82,7 @@ export function AuditDirectory({ audits, onBack, onOpen, onResume, onCreate, onD
               directory.current?.querySelectorAll<HTMLDetailsElement>('.audit-directory__options[open]').forEach(other => { if (other !== menu) other.open = false; });
               menu.querySelector('div')?.scrollIntoView({ block: 'nearest' });
             }
-          }}><summary aria-label={`Opções da auditoria de ${audit.farmName}`}><MoreIcon size={20} /></summary><div><button onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDelete(audit); }}><TrashIcon size={17} />Excluir auditoria</button></div></details>
+          }}><summary aria-label={`Opções da auditoria de ${audit.farmName}`}><MoreIcon size={20} /></summary><div><button onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); onDelete(audit); }}><TrashIcon size={17} />Mover para a lixeira</button></div></details>
         </li>;
       })}</ul> : <div className="audit-directory__empty"><span><SpreadsheetIcon size={29} /></span><h3>{query ? 'Nenhuma fazenda encontrada' : filter === 'finished' ? 'Nenhuma auditoria concluída' : 'Nenhuma auditoria em andamento'}</h3><p>{query ? 'Tente outro nome ou limpe a busca.' : filter === 'finished' ? 'As auditorias finalizadas aparecerão aqui.' : 'Importe uma planilha para começar a conferência.'}</p>{query && <button onClick={() => { setQuery(''); search.current?.focus(); }}>Limpar busca</button>}</div>}
     </section>

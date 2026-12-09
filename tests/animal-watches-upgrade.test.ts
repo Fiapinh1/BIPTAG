@@ -29,7 +29,7 @@ it('upgrades an existing offline database without changing audits, errors, readi
   for (const [table, value] of Object.entries(fixtures)) await previous.table(table).put(value);
   previous.close();
   await db.open();
-  expect(db.verno).toBe(8);
+  expect(db.verno).toBe(9);
   for (const [table, value] of Object.entries(fixtures)) expect(await db.table(table).get(value.id)).toEqual(value);
   expect(await db.animalWatches.count()).toBe(0);
   await saveAnimalWatch('Campo', '1415', 'Localizar');

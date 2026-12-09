@@ -1,6 +1,6 @@
 # Organização realizada em 30/11/2026
 
-Esta revisão organiza arquivos e documentação. Os serviços de leitura, classificação, reconciliação, sincronização e as migrações de dados permanecem com o comportamento existente.
+Este documento registra a organização de arquivos realizada em 30/11/2026, que preservou o funcionamento existente naquela etapa. As mudanças funcionais posteriores, incluindo os backups protegidos de 09/12/2026, estão no [histórico](../CHANGELOG.md) e no [guia de dados e recuperação](dados.md).
 
 ## Movimentações
 

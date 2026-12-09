@@ -24,7 +24,7 @@ Depois da publicação, abra um navegador/perfil de teste e confirme a versão c
 
 ## Atualizações do aplicativo
 
-[vite.config.ts](../vite.config.ts) gera o identificador de build, o manifesto e o cache PWA. [app-updates.ts](../src/services/app-updates.ts) coordena a atualização para preservar as telas em uso. Esse identificador de build é diferente da versão `0.3.0` do pacote e da versão 8 do IndexedDB.
+[vite.config.ts](../vite.config.ts) gera o identificador de build, o manifesto e o cache PWA. [app-updates.ts](../src/services/app-updates.ts) coordena a atualização para preservar as telas em uso. Esse identificador de build é diferente da versão `0.3.0` do pacote e da versão 9 do IndexedDB.
 
 Os arquivos abaixo trabalham juntos e precisam manter seus endereços:
 

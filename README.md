@@ -60,8 +60,9 @@ Não há um comando de lint configurado nesta revisão. O build não substitui o
 - Consulta por brinco ou tag, revisão e relatórios.
 - Erros de SmartTags cadastrados por busca de animal ou tag, com confirmação de ambos.
 - Animais procurados marcados pelo brinco e pela fazenda, com aviso durante a conferência.
-- Armazenamento offline e sincronização opcional das auditorias com uma conta.
+- Armazenamento offline, backups versionados por aparelho e recuperação manual em cópias independentes.
+- Lixeira local e arquivo completo restaurável com auditorias, cadastro inicial e estrelas.
 
-Cadastros iniciais e marcações de animais procurados ficam **somente neste aparelho** nesta versão. A sincronização de auditorias não inclui esses dados. O app não altera cadastros no Nedap.
+Cadastros iniciais e marcações são usados localmente e também entram nos backups quando a conta está conectada. Entrar na mesma conta em outro aparelho não aplica dados automaticamente. O app não altera cadastros no Nedap. Veja [proteção e recuperação](docs/dados.md).
 
 Consulte o [guia de funcionalidades](docs/funcionalidades.md), a [arquitetura](docs/arquitetura.md), o [roteiro de testes](docs/testes.md) e o [guia de publicação](docs/publicacao.md). As alterações estão no [CHANGELOG](CHANGELOG.md).

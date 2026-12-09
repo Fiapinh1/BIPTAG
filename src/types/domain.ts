@@ -76,6 +76,7 @@ export interface SmartTagPattern {
 }
 
 export interface Audit {
+  recovery?: {sourceId: string; restoredAt: string};
   id: string;
   farmName: string;
   sourceFileName: string;
