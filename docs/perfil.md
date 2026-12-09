@@ -4,9 +4,13 @@ A navegação principal tem **Início → Configurações → Perfil**. O menu d
 
 ## Acesso à conta
 
+A tela sem sessão destaca o formulário, com ajuda ao lado de **Meu Perfil**. Explicações de proteção e de conexão ficam nessa ajuda, sem cartões de apresentação ou parágrafos repetidos. Com sessão válida, o cartão mostra somente avatar, e-mail e estado. Erro/offline mantém a ação acessível **Verificar conexão**, apresentada como ícone de atualização; o motivo completo permanece na ajuda. Mensagens de sucesso de acesso desaparecem após cerca de 3,5 segundos. Erros e orientações de confirmação de e-mail permanecem visíveis quando necessários.
+
 [ProfilePage.tsx](../src/components/ProfilePage.tsx) separa **Entrar** e **Criar conta**, com confirmação de senha no cadastro, mensagens de erro e envio por formulário. [profile-auth.ts](../src/services/profile-auth.ts) verifica os campos e distingue uma sessão confirmada de um cadastro que ainda exige confirmação de e-mail. A configuração atual do servidor permite cadastro por e-mail com confirmação automática; o aplicativo também trata a configuração com confirmação por e-mail.
 
 Entrar ou criar uma conta não limpa o IndexedDB e não recebe auditorias automaticamente. Sair usa `scope: local`: encerra o acesso neste aparelho, mantendo as sessões dos outros aparelhos e os dados/fila locais. Voltar à mesma conta permite retomar os envios. Veja [dados e recuperação](dados.md).
+
+Em **Backup e recuperação**, o resumo de envio é compacto e aparece somente com conta conectada. Horário confirmado, pendências e o aviso de dados de outra conta continuam disponíveis; explicações e detalhes de falha ficam no ícone de ajuda da seção. **Backup em arquivo**, **Lixeira** e **Armazenamento** ficam recolhidos inicialmente. Expandir Armazenamento não pede permissão: somente **Proteger armazenamento** executa a solicitação existente ao navegador.
 
 ## Avatares
 

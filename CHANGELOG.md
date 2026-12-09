@@ -1,5 +1,13 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-09 — Perfil mais limpo
+
+- Formulário de acesso em destaque, sem cartões de apresentação e orientações repetidas.
+- Perfil conectado com avatar, e-mail e estado compacto; detalhes da conexão e da conta no ícone de ajuda.
+- Backup com resumo compacto somente para contas conectadas, mantendo pendências e aviso de dados de outra conta.
+- Arquivo, lixeira e proteção do armazenamento em seções recolhidas; ações e confirmações preservadas.
+- Mensagens de sucesso do acesso desaparecem após alguns segundos; erros e instruções de confirmação de e-mail continuam disponíveis.
+
 ## 2026-12-09 — Backup sob demanda sem faixa fixa
 
 - Removida a mensagem permanente de backup de todas as telas.

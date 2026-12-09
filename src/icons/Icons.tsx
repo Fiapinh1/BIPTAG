@@ -261,6 +261,10 @@ export function CloudUploadIcon({ size = 22, ...props }: IconProps) {
   return <svg {...base(size)} {...props}><path d="M7 16H6a4 4 0 0 1-.7-7.94 6.5 6.5 0 0 1 12.5-1.6A4.8 4.8 0 0 1 19 16h-2" /><path d="m8.5 13 3.5-3.5 3.5 3.5M12 10v11" /></svg>;
 }
 
+export function ShieldCheckIcon({ size = 22, ...props }: IconProps) {
+  return <svg {...base(size)} {...props}><path d="M12 3 20 6v6c0 4-3 7-8 9-5-2-8-5-8-9V6Z" /><path d="m9 12 2 2 4-4" /></svg>;
+}
+
 export function CloudDownloadIcon({ size = 22, ...props }: IconProps) {
   return <svg {...base(size)} {...props}><path d="M6.5 17.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 17.7 10a4 4 0 0 1 .3 8" /><path d="M12 12v9m-3-3 3 3 3-3" /></svg>;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { CloudIcon, CloudDownloadIcon, DownloadIcon, RefreshIcon, TrashIcon } from '../icons/Icons';
+import { CloudIcon, CloudDownloadIcon, DownloadIcon, RefreshIcon, ShieldCheckIcon, TrashIcon } from '../icons/Icons';
 import { ContextHelp } from './ContextHelp';
 import { getBackupStatus, requestDeviceBackup, subscribeBackupStatus } from '../services/backup-controller';
 import { listCloudBackups, readCloudBackup, requireBackupUser, syncAllAuditsToSupabase } from '../services/cloud-sync';
@@ -53,15 +53,19 @@ export function BackupSettings({userId, onMessage, confirm}: {
   }
 
   return <section className="backup-settings" aria-labelledby="backup-settings-title">
-    <div className="backup-settings__heading"><div><span className="eyebrow">SEU TRABALHO PROTEGIDO</span><h2 id="backup-settings-title">Backup e recuperação</h2></div>
-      <ContextHelp title="Como seus dados são protegidos"><p>As conferências são gravadas primeiro no aparelho. Com conta e internet, o app cria versões de backup em segundo plano enquanto está aberto. O recebimento em outro aparelho acontece somente quando você escolhe um backup.</p><p>Restaurar cria uma cópia independente. Os backups antigos permanecem disponíveis e remover uma auditoria da lista não apaga os backups da conta.</p><p>Sem internet, o envio fica pendente. Um arquivo de backup completo também permite recuperar auditorias, cadastros, estrelas e a lixeira. Guarde esse arquivo em um local seguro.</p></ContextHelp></div>
-    <div className="experience-card backup-settings__summary">
-      <CloudIcon size={26} /><div><strong>{userId ? status.phase === 'confirmed' ? 'Backup confirmado' : 'Backup automático ativo' : 'Backup local disponível'}</strong>
-        <p>{userId ? status.phase === 'error' ? status.message : status.confirmedAt ? `Última confirmação: ${date(status.confirmedAt)}.` : 'O envio será confirmado após o recebimento no servidor.' : 'Conecte a conta acima para ativar a proteção na nuvem.'}</p>
-        {Boolean(jobs) && <small>{jobs} conjunto(s) aguardando confirmação.</small>}
-        {Boolean(otherOwners) && <small>Há dados vinculados a outra conta. Eles não serão enviados para esta conta.</small>}
-      </div>
-    </div>
+    <div className="backup-settings__heading"><h2 id="backup-settings-title">Backup e recuperação</h2>
+      <ContextHelp title="Como seus dados são protegidos"><p>As conferências são gravadas primeiro no aparelho. Com conta e internet, o app cria versões de backup em segundo plano enquanto está aberto. O recebimento em outro aparelho acontece somente quando você escolhe um backup.</p><p>Restaurar cria uma cópia independente. Os backups antigos permanecem disponíveis e remover uma auditoria da lista não apaga os backups da conta.</p><p>Sem internet, o envio fica pendente. Um arquivo de backup completo também permite recuperar auditorias, cadastros, estrelas e a lixeira. Guarde esse arquivo em um local seguro.</p>
+        {!userId && <p>Entre na conta para ativar o backup na nuvem. O arquivo de backup e a lixeira continuam disponíveis neste aparelho.</p>}
+        {userId && status.phase === 'error' && <p>{status.message || 'O envio não foi confirmado. Seus dados continuam no aparelho.'}</p>}
+        {Boolean(otherOwners) && <p>Há dados vinculados a outra conta. Eles não serão enviados para esta conta. Entre na conta de origem para retomar a proteção desses dados.</p>}
+        <p>A proteção do armazenamento depende da autorização do navegador e não substitui o backup.</p>
+      </ContextHelp></div>
+    {userId && <div className={`backup-settings__summary${status.phase === 'error' ? ' has-error' : ''}`} role="status">
+      <CloudIcon size={19} /><div><strong>{status.phase === 'confirmed' ? 'Backup confirmado' : status.phase === 'sending' ? 'Enviando backup' : status.phase === 'error' ? 'Envio não confirmado' : status.phase === 'pending' ? 'Envio pendente' : 'Dados neste aparelho'}</strong>
+        {status.confirmedAt && <small>{date(status.confirmedAt)}</small>}
+      </div>{Boolean(jobs) && <span className="backup-settings__pending">{jobs} pendente(s)</span>}
+    </div>}
+    {Boolean(otherOwners) && <span className="backup-settings__owner-notice">Há dados de outra conta. Consulte a ajuda.</span>}
     {userId && <div className="backup-settings__actions">
       <button className="button button--primary" disabled={busy} onClick={() => void action(async () => {const result = await syncAllAuditsToSupabase(userId); requestDeviceBackup(); setMessage(result.sent ? `${result.sent} versão(ões) confirmada(s) pelo servidor.` : 'Nenhuma alteração nova para enviar nesta conta.');})}><CloudIcon size={20} />Fazer backup agora</button>
       <button className="button button--secondary" disabled={busy} onClick={() => void action(() => load(undefined))}><CloudDownloadIcon size={20} />Escolher backup para receber</button>
@@ -76,7 +80,7 @@ export function BackupSettings({userId, onMessage, confirm}: {
       </article>)}
       {more && <button className="button button--ghost button--full" disabled={busy} onClick={() => void action(() => load(history, true))}>Carregar mais backups</button>}
     </section>}
-    <details className="backup-settings__details"><summary><DownloadIcon size={19} />Arquivo de backup completo</summary>
+    <details className="backup-settings__details"><summary><DownloadIcon size={19} />Backup em arquivo</summary>
       <p>Guarde uma cópia restaurável fora do aparelho. Inclui auditorias, cadastros, animais procurados e lixeira.</p>
       <button className="button button--secondary button--full" disabled={busy} onClick={() => void action(async () => {
         const content = await exportDeviceBackup();
@@ -91,12 +95,15 @@ export function BackupSettings({userId, onMessage, confirm}: {
         if (file) void action(async () => {if (!await confirm('O arquivo será restaurado em cópias independentes. Nenhum trabalho existente será substituído.')) return; await importDeviceBackup(await file.text()); requestDeviceBackup(); setMessage('Arquivo restaurado em cópias independentes.');});
       }} />
     </details>
-    <details className="backup-settings__details"><summary><TrashIcon size={19} />Lixeira deste aparelho <span>{trash.length}</span></summary>
+    <details className="backup-settings__details"><summary><TrashIcon size={19} />Lixeira <span className="backup-settings__count">{trash.length}</span></summary>
       {!trash.length && <p>A lixeira está vazia.</p>}
       {trash.map(item => <article className="backup-copy" key={item.id}><div><strong>{item.farmName}</strong><small>Removida em {date(item.deletedAt)}</small></div>
         <button className="button button--secondary" disabled={busy} onClick={() => void action(async () => {if (!await confirm(`Recuperar uma cópia de ${item.farmName}?`)) return; await restoreDocument(item.document); requestDeviceBackup(); onMessage('Auditoria recuperada da lixeira.');})}>Recuperar cópia</button></article>)}
     </details>
-    {persistent === false && <button className="button button--ghost button--full" onClick={() => void action(async () => {const granted = await navigator.storage?.persist?.(); setPersistent(Boolean(granted)); setMessage(granted ? 'Armazenamento persistente autorizado pelo navegador.' : 'O navegador não autorizou a proteção adicional. Mantenha o backup na nuvem ou em arquivo.');})}>Solicitar proteção do armazenamento</button>}
+    {persistent === false && <details className="backup-settings__details"><summary><ShieldCheckIcon size={19} />Armazenamento</summary>
+      <p>Peça ao navegador proteção adicional para os dados locais.</p>
+      <button className="button button--ghost button--full" disabled={busy} onClick={() => void action(async () => {const granted = await navigator.storage?.persist?.(); setPersistent(Boolean(granted)); setMessage(granted ? 'Armazenamento persistente autorizado pelo navegador.' : 'O navegador não autorizou a proteção adicional. Mantenha o backup na nuvem ou em arquivo.');})}>Proteger armazenamento</button>
+    </details>}
     {message && <p className="inline-status" role="status">{message}</p>}
   </section>;
 }
