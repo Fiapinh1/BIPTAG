@@ -20,6 +20,8 @@ import { bluetoothReadingAlert } from '../presentation/bluetooth-feedback';
 import { HHR5000Icon } from './HHR5000Icon';
 import { NfcReaderIcon } from './NfcReaderIcon';
 import { nfcFeedback } from '../presentation/nfc-feedback';
+import {ProfileIllustration} from './ProfileIllustration';
+import type {ProfileAvatarOption} from '../config/avatars';
 
 export function RegistrationDirectory({ onOpen, onDelete, busy }: {
   onOpen: (id: string) => void;
@@ -40,6 +42,7 @@ export function RegistrationDirectory({ onOpen, onDelete, busy }: {
 }
 
 type Props = {
+  avatar?: ProfileAvatarOption;
   farmId: string | null;
   farmNames: string[];
   onSelectFarm: (id: string) => void;
@@ -82,7 +85,7 @@ export function TagRegistration(props: Props) {
   if (farm) return <RegistrationWorkspace key={farm.id} {...props} farm={farm} />;
   return <section className="registration-setup">
     <div className="registration-setup__hero">
-      <img className="registration-setup__illustration" src="/images/registration-tag-illustration.webp" alt="" width={720} height={480} decoding="async" />
+      <ProfileIllustration avatar={props.avatar} variant="registration" />
       <div className="registration-setup__hero-copy">
         <div className="registration-setup__eyebrow"><span className="eyebrow">CADASTRO INICIAL</span><ContextHelp title="Como funciona o cadastro"><p>Escolha a fazenda e vincule a tag ao brinco do animal. Não precisa importar uma planilha.</p><p>Os dados ficam neste aparelho, mesmo sem internet. Exporte a planilha para compartilhar ou usar no sistema da fazenda.</p></ContextHelp></div>
         <h1><span>Novas tags,</span> direto no campo.</h1>

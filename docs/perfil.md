@@ -16,6 +16,8 @@ O catálogo [avatars.ts](../src/config/avatars.ts) é a referência única de id
 
 Sem sessão válida ou avatar definido, o menu mostra o ícone genérico. Falhas de carregamento da imagem também têm essa alternativa. O recorte circular é feito por CSS, sem editar os arquivos originais.
 
+O avatar escolhido também substitui as ilustrações de **Novas tags** e do **resumo da auditoria**, com composição circular responsiva em [ProfileIllustration.tsx](../src/components/ProfileIllustration.tsx). Sem escolha disponível ou se a imagem falhar, cada tela conserva sua ilustração original. A personalização não altera a ilustração de fazenda da página inicial nem a logo oficial. O recorte do avatar no menu é protegido dos estilos de texto da navegação, evitando cantos quadrados fora do anel.
+
 ## Anel de conexão
 
 [connection-state.ts](../src/services/connection-state.ts) combina sessão, comunicação efetiva, operações e fila. [useProfile.ts](../src/hooks/useProfile.ts) verifica o usuário no Auth e consulta somente um ID pertencente à conta para confirmar acesso ao banco. Essa consulta não baixa conteúdo nem catálogo de auditorias, não aplica registros locais e não altera o recebimento manual. Há nova verificação ao abrir, reconectar, voltar ao aplicativo, a cada minuto e pela ação **Verificar conexão**.

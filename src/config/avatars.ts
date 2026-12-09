@@ -10,3 +10,4 @@ export const avatars = [
 ].map(avatar => ({...avatar, src: `/biptag_avatares/avatars/${avatar.id}.webp`}));
 
 export const findAvatar = (id: unknown) => avatars.find(avatar => avatar.id === id);
+export type ProfileAvatarOption = typeof avatars[number];

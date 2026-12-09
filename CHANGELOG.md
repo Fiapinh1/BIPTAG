@@ -1,5 +1,11 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-09 — Avatares nas ilustrações
+
+- Corrigido o recorte circular do avatar no menu inferior, preservando o anel de conexão.
+- Avatar escolhido nas ilustrações de Novas tags e do resumo da auditoria, com composição responsiva e imagens originais como alternativa.
+- Funcionamento offline, menu da auditoria, leitores e dados preservados.
+
 ## 2026-12-09 — Meu Perfil e avatares
 
 - Terceira opção Perfil na navegação principal, com avatar e anel de conexão; menu da auditoria preservado.

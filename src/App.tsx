@@ -27,6 +27,7 @@ import { SettingsWorkspace } from './components/SettingsWorkspace';
 import {ProfilePage} from './components/ProfilePage';
 import {ProfileAvatar} from './components/ProfileAvatar';
 import {useProfile} from './hooks/useProfile';
+import type {ProfileAvatarOption} from './config/avatars';
 import { scrollPageToTop } from './services/page-scroll';
 import { getFieldReadingProgress } from './services/audit-progress';
 import { describeReaderError } from './services/reader-access';
@@ -478,6 +479,7 @@ function App() {
           onBack={selectedAudit || backView !== 'home' ? () => void navigate(backView) : undefined} backHint={viewTitles[backView]} />}
         {view === 'home' && (
           <HomeView
+            avatar={profile.avatar}
             directoryResetKey={directoryResetKey}
             audits={audits}
             activeAudit={selectedAudit}
@@ -523,7 +525,7 @@ function App() {
           confirm={(title, message) => appDialog.confirm({title, message, confirmLabel: 'Confirmar', cancelLabel: 'Cancelar'})} />}
         {view === 'settings' && <CloudSettingsView setToast={setToast} reader={hhr5000} session={cloudSession} onProfile={() => void navigate('profile')}
           onHome={() => void navigate('home', true)} onBack={selectedAudit || backView !== 'home' ? () => void navigate(backView) : undefined} backHint={viewTitles[backView]} />}
-        {view === 'registration' && <TagRegistration farmId={registrationFarmId} farmNames={audits.map((audit) => audit.farmName)}
+        {view === 'registration' && <TagRegistration avatar={profile.avatar} farmId={registrationFarmId} farmNames={audits.map((audit) => audit.farmName)}
           onSelectFarm={setRegistrationFarmId} onHome={() => void navigate('home', true)} reader={hhr5000} bluetoothReadHandler={bluetoothReadHandler}
           confirm={(title, message) => appDialog.confirm({ title, message, confirmLabel: 'Confirmar', cancelLabel: 'Voltar', tone: 'warning' })}
           confirmDelete={(title, message) => appDialog.confirm({ title, message, confirmLabel: 'Excluir', cancelLabel: 'Cancelar', tone: 'danger' })} />}
@@ -621,6 +623,7 @@ function AppDialogModal({ dialog, onClose }: { dialog: AppDialogRequest | null; 
 }
 
 function HomeView({
+  avatar,
   directoryResetKey,
   audits,
   activeAudit,
@@ -634,6 +637,7 @@ function HomeView({
   onKnownIssues,
   setToast
 }: {
+  avatar?: ProfileAvatarOption;
   directoryResetKey: number;
   audits: Audit[];
   activeAudit: Audit | null;
@@ -745,7 +749,7 @@ function HomeView({
 
   return (
     <>
-      <AuditSummary audit={activeAudit} metrics={metrics} assignments={assignments} knownIssueCount={knownIssues.length} onBack={onClearAudit} onContinue={() => onResumeAudit(activeAudit)} onPause={() => void pauseAudit()} onFinish={() => void finishAudit()} onReview={onIssues} onKnownIssues={onKnownIssues} />
+      <AuditSummary avatar={avatar} audit={activeAudit} metrics={metrics} assignments={assignments} knownIssueCount={knownIssues.length} onBack={onClearAudit} onContinue={() => onResumeAudit(activeAudit)} onPause={() => void pauseAudit()} onFinish={() => void finishAudit()} onReview={onIssues} onKnownIssues={onKnownIssues} />
       {createFarmModal}
     </>
   );

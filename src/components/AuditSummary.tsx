@@ -1,9 +1,12 @@
 import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, ClockIcon, IssuesIcon, PauseIcon, ReportIcon, ScanIcon, TagIcon } from '../icons/Icons';
 import type { Audit, TagAssignment } from '../types/domain';
 import { TagReadOnlyList } from './TagReadOnlyList';
+import {ProfileIllustration} from './ProfileIllustration';
+import type {ProfileAvatarOption} from '../config/avatars';
 
-export function AuditSummary({ audit, metrics, assignments, knownIssueCount, onBack, onContinue, onPause, onFinish, onReview, onKnownIssues }: {
+export function AuditSummary({ audit, avatar, metrics, assignments, knownIssueCount, onBack, onContinue, onPause, onFinish, onReview, onKnownIssues }: {
   audit: Audit;
+  avatar?: ProfileAvatarOption;
   metrics: { correct: number; problems: number; auditedUnique: number; readCount: number; outsideBase: number; pending: number; percent: number };
   assignments: TagAssignment[];
   knownIssueCount: number;
@@ -18,7 +21,7 @@ export function AuditSummary({ audit, metrics, assignments, knownIssueCount, onB
   const paused = audit.status === 'paused';
   return <section className="page audit-summary">
     <div className="audit-summary__hero">
-      <img className="audit-summary__hero-image" src="/images/farm-summary-hero.webp" alt="" width={960} height={640} decoding="async" />
+      <ProfileIllustration avatar={avatar} variant="summary" />
       <button className="audit-summary__back" onClick={onBack}><ArrowLeftIcon size={18} />Voltar ao início</button>
       <div className="audit-summary__heading"><span className="eyebrow">RESUMO DA FAZENDA</span><h1>{audit.farmName}</h1><span className={`audit-summary__status ${finished ? 'is-finished' : paused ? 'is-paused' : ''}`}>{finished ? <CheckIcon size={14} /> : paused ? <PauseIcon size={14} /> : <span className="audit-summary__status-dot" aria-hidden="true" />}{finished ? 'Finalizada' : paused ? 'Pausada' : 'Em andamento'}</span></div>
     </div>

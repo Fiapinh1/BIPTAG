@@ -40,6 +40,8 @@ O cenário integrado acima passou com as leituras NFC simuladas. A gravação du
 
 O roteiro de [Meu Perfil](perfil.md) inclui criação de conta com e sem confirmação, validação da senha repetida, oito avatares, três itens de navegação com mesma largura, troca de avatar offline/reabertura/reenvio, erro de recebimento que persiste após uma checagem e saída local. As verificações de navegador interceptam o Auth e o banco com respostas simuladas; não criam contas reais nem disparam e-mails. Confira também os oito WebP no precache da PWA e ausência de rolagem horizontal em 320, 390 e 768 px.
 
+Nas ilustrações de Novas tags e do resumo, confira o avatar escolhido, mudança de escolha, recorte circular do menu, alternativas sem sessão e reabertura offline. Em 320, 390 e 768 px, título e imagem devem permanecer separados, sem rolagem horizontal, mantendo os quatro itens do menu da auditoria.
+
 Confira pelo menos larguras de 320, 360 e 390 px, uma tela baixa e uma tela maior. No aparelho, teste também teclado, safe area, instalação PWA e rolagem.
 
 - O menu inferior precisa permanecer visível sem cobrir campos e botões.

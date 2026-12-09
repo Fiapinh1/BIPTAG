@@ -1,0 +1,9 @@
+.profile-illustration { position: absolute; z-index: 0; top: 50%; right: 12px; width: min(40%, 190px); aspect-ratio: 1; transform: translateY(-45%); border: 4px solid #fff9; border-radius: 50%; background: #E8F5E5; box-shadow: 0 10px 28px #1220220a; overflow: hidden; pointer-events: none; }
+.profile-illustration img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.registration-setup__hero:has(.profile-illustration) .registration-setup__hero-copy { width: 55%; }
+.audit-summary__hero:has(.profile-illustration)::after { background: none; }
+.audit-summary__hero:has(.profile-illustration) .audit-summary__heading { position: relative; z-index: 1; width: 56%; }
+.audit-summary__hero:has(.profile-illustration) .audit-summary__back { position: relative; z-index: 1; }
+.profile-illustration--summary { transform: translateY(-36%); }
+@media (min-width: 600px) { .profile-illustration { right: 26px; }.profile-illustration--summary { width: min(36%, 210px); } }
+@media (max-width: 359px) { .profile-illustration { right: 10px; border-width: 3px; } }
