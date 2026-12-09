@@ -58,7 +58,7 @@ export function SettingsWorkspace({ readerConnected, accountEmail, accountConnec
           <ChevronRightIcon size={19} />
         </button>;
       })}</nav>
-      <p className="settings-workspace__note"><CloudIcon size={19} /><span>{accountConnected ? `Conta: ${accountEmail ?? 'conectada'}.` : 'Você pode cadastrar e conferir tags sem entrar em uma conta.'} A conta permite compartilhar as auditorias entre aparelhos.</span></p>
+      <p className="settings-workspace__note"><CloudIcon size={19} /><span>{accountConnected ? `Conta: ${accountEmail ?? 'conectada'}.` : 'Você pode cadastrar e conferir tags sem entrar em uma conta.'} O backup é enviado em segundo plano. Receber uma cópia em outro aparelho exige sua escolha.</span></p>
     </div>
 
     {/* Keep the existing panels mounted while navigating so reader tests and forms keep their state. */}

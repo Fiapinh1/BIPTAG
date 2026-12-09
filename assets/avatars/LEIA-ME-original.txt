@@ -1,0 +1,5 @@
+BIPTAG — 8 avatares 3D
+Imagens WebP, 256 x 256 px. Copie public/avatars para o projeto.
+Use o nome sem extensão como avatar_id (ex.: jersey).
+Recorte circular via CSS: border-radius: 50%; object-fit: cover;
+Menu: 32px; seleção: 64px; perfil: 100px.

@@ -6,6 +6,7 @@ import { ContextHelp } from './ContextHelp';
 import { getBackupStatus, requestDeviceBackup, subscribeBackupStatus } from '../services/backup-controller';
 import { listCloudBackups, readCloudBackup, requireBackupUser, syncAllAuditsToSupabase } from '../services/cloud-sync';
 import { restoreDocument } from '../services/backup-data';
+import {withCloudActivity} from '../services/connection-state';
 import { exportDeviceBackup, importDeviceBackup } from '../services/backup-file';
 import type { CloudBackup } from '../types/backup';
 
@@ -57,7 +58,7 @@ export function BackupSettings({userId, onMessage, confirm}: {
     if (!owner) return;
     const document = await readCloudBackup(row.id);
     await requireBackupUser(owner);
-    await restoreDocument(document);
+    await withCloudActivity(owner, 'restore', () => restoreDocument(document));
     requestDeviceBackup();
     setMessage('Cópia recuperada. Abra a lista de auditorias ou cadastros para continuar.');
     onMessage('Backup recuperado como uma cópia.');

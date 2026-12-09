@@ -7,6 +7,7 @@ Revisada em 09/12/2026 a partir do código do repositório. A versão do pacote 
 | Guia | Conteúdo |
 | --- | --- |
 | [Funcionalidades](funcionalidades.md) | Fluxos usados no campo e limites atuais |
+| [Meu Perfil e avatares](perfil.md) | Conta, escolha de avatar, estados de conexão e comportamento offline |
 | [Arquitetura](arquitetura.md) | Pastas, responsabilidades e fluxo dos dados |
 | [Desenvolvimento](desenvolvimento.md) | Instalação, comandos e manutenção |
 | [Dados, backups e recuperação](dados.md) | IndexedDB, fila, versões protegidas, conta, lixeira e configuração |

@@ -35,6 +35,10 @@ Os recursos utilizados pelo app permanecem em `public/novas logos/` para conserv
 
 As referências são definidas em [index.html](../index.html), [vite.config.ts](../vite.config.ts), [WaveHeader.tsx](../src/components/WaveHeader.tsx) e na página de atualização. Não adicione arquivos de trabalho nesse diretório.
 
+## Avatares do perfil
+
+O menu principal tem três itens com a mesma largura: Início, Configurações e Perfil. O último usa o avatar escolhido, recortado por CSS, mantendo fundo grafite, indicador ativo e safe area. Os oito arquivos fornecidos estão em [public/biptag_avatares/avatars/](../public/biptag_avatares/avatars/), sem alteração de pixels. O catálogo fica em [avatars.ts](../src/config/avatars.ts); as cores do anel e seus significados estão em [Meu Perfil](perfil.md).
+
 ## Abertura do aplicativo
 
 A abertura usa o recorte transparente da logo oficial em [logo-launch-512.png](<../public/novas logos/logo-launch-512.png>). O original aprovado permanece intacto. A alternativa transparente antiga em `assets/brand/` representa outra identidade e não deve substituir esta marca.

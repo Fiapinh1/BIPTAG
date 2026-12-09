@@ -81,6 +81,8 @@ As marcações são usadas localmente e entram no backup do conjunto de cadastro
 
 ## Offline, conta e atualização
 
+**Meu Perfil** reúne entrar/criar conta, os oito avatares e o estado real conhecido da comunicação. O terceiro item da navegação principal usa o avatar escolhido. O anel diferencia conectado, sincronizando, offline, erro e desconectado; pendências não aparecem como conexão confirmada sem problemas. Veja [perfil e avatares](perfil.md).
+
 Cada conferência confirmada é salva primeiro no aparelho. O backup roda em segundo plano com conta e conexão, com indicação de pendência e da última confirmação. **Configurações → Conta e backups** oferece backup imediato, escolha manual de versões para receber, arquivo completo restaurável e lixeira local. Restaurar adiciona uma cópia independente; entrar na mesma conta em outro aparelho não substitui o trabalho local.
 
 Remover uma auditoria da lista usa **Mover para a lixeira**. A cópia local e os backups da conta são conservados. O arquivo JSON de backup inclui auditorias, cadastro inicial, estrelas e lixeira; o Excel continua sendo um relatório.

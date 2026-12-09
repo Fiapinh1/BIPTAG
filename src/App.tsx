@@ -24,6 +24,9 @@ import { AppInstallPanel, AppUpdateNotice } from './components/AppInstallPanel';
 import { blockAppUpdates } from './services/app-updates';
 import { PageNavigation } from './components/PageNavigation';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
+import {ProfilePage} from './components/ProfilePage';
+import {ProfileAvatar} from './components/ProfileAvatar';
+import {useProfile} from './hooks/useProfile';
 import { scrollPageToTop } from './services/page-scroll';
 import { getFieldReadingProgress } from './services/audit-progress';
 import { describeReaderError } from './services/reader-access';
@@ -46,7 +49,6 @@ import {
   ScanIcon,
   SearchIcon,
   UserIcon,
-  LogOutIcon,
   ShareIcon,
   SettingsIcon,
   SwapIcon,
@@ -60,7 +62,7 @@ import { feedbackCorrect, feedbackWarning, primeFeedbackAudio } from './services
 import { useHHR5000, type HHR5000Reader } from './hooks/useHHR5000';
 import { isWebNfcSupported, startNfcReader } from './services/nfc';
 import { deriveReconciliation, hasPhysicalEvidence, isConfirmedEvidence, type ReconciledAnimalGap } from './services/reconciliation';
-import { isSupabaseConfigured, supabase } from './services/supabase';
+import { supabase } from './services/supabase';
 import { moveAuditToTrash } from './services/backup-data';
 import { startDeviceBackups, requestDeviceBackup } from './services/backup-controller';
 import { BackupSettings, BackupStatusBar } from './components/BackupSettings';
@@ -95,11 +97,11 @@ import type {
 } from './types/domain';
 import type { Session } from '@supabase/supabase-js';
 
-type View = 'home' | 'import' | 'audit' | 'lookup' | 'issues' | 'knownIssues' | 'settings' | 'registration';
+type View = 'home' | 'import' | 'audit' | 'lookup' | 'issues' | 'knownIssues' | 'settings' | 'registration' | 'profile';
 
 const VIEW_STORAGE_KEY = 'biptag-current-view';
 const SELECTED_AUDIT_STORAGE_KEY = 'biptag-selected-audit';
-const RESTORABLE_VIEWS: View[] = ['home', 'import', 'audit', 'lookup', 'issues', 'knownIssues', 'settings', 'registration'];
+const RESTORABLE_VIEWS: View[] = ['home', 'import', 'audit', 'lookup', 'issues', 'knownIssues', 'settings', 'registration', 'profile'];
 
 function readStoredView(): View {
   try {
@@ -442,8 +444,9 @@ function App() {
     }
   }
 
-  const auditNavActive = Boolean(selectedAudit) && !['import', 'settings', 'registration'].includes(view);
-  const viewTitles: Record<View, string> = { home: selectedAudit ? 'Resumo da fazenda' : 'Fazendas', import: 'Nova auditoria', audit: 'Conferência', lookup: 'Consulta', issues: 'Revisão', knownIssues: 'Erros de SmartTags', settings: 'Configurações', registration: 'Cadastro de tags' };
+  const profile = useProfile(cloudSession, online);
+  const auditNavActive = Boolean(selectedAudit) && !['import', 'settings', 'registration', 'profile'].includes(view);
+  const viewTitles: Record<View, string> = { home: selectedAudit ? 'Resumo da fazenda' : 'Fazendas', import: 'Nova auditoria', audit: 'Conferência', lookup: 'Consulta', issues: 'Revisão', knownIssues: 'Erros de SmartTags', settings: 'Configurações', registration: 'Cadastro de tags', profile: 'Meu Perfil' };
   const backView = view === 'settings' ? settingsReturnView : 'home';
 
   async function navigate(next: View, allFarms = false) {
@@ -471,7 +474,7 @@ function App() {
         <BackupStatusBar connected={Boolean(cloudSession)} />
         {view === 'home' && <AppUpdateNotice />}
         {view === 'home' && <ReaderSetupNotice reader={hhr5000} onSettings={() => void navigate('settings')} />}
-        {view !== 'home' && view !== 'audit' && view !== 'registration' && view !== 'settings' && view !== 'lookup' && view !== 'issues' && <PageNavigation onHome={() => void navigate('home', true)}
+        {view !== 'home' && view !== 'audit' && view !== 'registration' && view !== 'settings' && view !== 'profile' && view !== 'lookup' && view !== 'issues' && <PageNavigation onHome={() => void navigate('home', true)}
           onBack={selectedAudit || backView !== 'home' ? () => void navigate(backView) : undefined} backHint={viewTitles[backView]} />}
         {view === 'home' && (
           <HomeView
@@ -516,7 +519,9 @@ function App() {
         {view === 'knownIssues' && (
           <KnownIssuesView audit={selectedAudit} onNeedImport={() => setView('import')} setToast={setToast} />
         )}
-        {view === 'settings' && <CloudSettingsView setToast={setToast} reader={hhr5000}
+        {view === 'profile' && <ProfilePage session={cloudSession} profile={profile} onMessage={setToast}
+          confirm={(title, message) => appDialog.confirm({title, message, confirmLabel: 'Confirmar', cancelLabel: 'Cancelar'})} />}
+        {view === 'settings' && <CloudSettingsView setToast={setToast} reader={hhr5000} session={cloudSession} onProfile={() => void navigate('profile')}
           onHome={() => void navigate('home', true)} onBack={selectedAudit || backView !== 'home' ? () => void navigate(backView) : undefined} backHint={viewTitles[backView]} />}
         {view === 'registration' && <TagRegistration farmId={registrationFarmId} farmNames={audits.map((audit) => audit.farmName)}
           onSelectFarm={setRegistrationFarmId} onHome={() => void navigate('home', true)} reader={hhr5000} bluetoothReadHandler={bluetoothReadHandler}
@@ -534,8 +539,9 @@ function App() {
           </>
         ) : (
           <>
-            <NavButton active={view !== 'settings'} label="Início" icon={<HomeIcon />} onClick={() => void navigate('home', true)} />
+            <NavButton active={view !== 'settings' && view !== 'profile'} label="Início" icon={<HomeIcon />} onClick={() => void navigate('home', true)} />
             <NavButton active={view === 'settings'} label="Configurações" icon={<SettingsIcon />} onClick={() => void navigate('settings')} />
+            <NavButton active={view === 'profile'} label="Perfil" icon={<ProfileAvatar avatar={profile.avatar} kind={profile.connection.kind} animated={profile.connection.animated} />} onClick={() => void navigate('profile')} />
           </>
         )}
       </nav>
@@ -3226,117 +3232,20 @@ function showEffectiveDetails(item: EffectiveTagAssignment) {
   });
 }
 
-function CloudSettingsView({ setToast, reader, onHome, onBack, backHint }: {
-  setToast: (value: string) => void; reader: HHR5000Reader;
+function CloudSettingsView({setToast, reader, session, onProfile, onHome, onBack, backHint}: {
+  setToast: (value: string) => void; reader: HHR5000Reader; session: Session | null; onProfile: () => void;
   onHome: () => void; onBack?: () => void; backHint: string;
 }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!supabase) return;
-    let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setSession(data.session);
-    }).catch((err) => setMessage(err instanceof Error ? err.message : 'Nao foi possivel carregar a sessao.'));
-
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
-
-    return () => {
-      mounted = false;
-      data.subscription.unsubscribe();
-    };
-  }, []);
-
-  async function signInWithPassword() {
-    if (!supabase || !email.trim() || password.length < 6) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password
-      });
-      if (error) throw error;
-      setMessage('Conta conectada. O backup é automático; receber auditorias de outro aparelho é uma escolha sua.');
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Nao foi possivel entrar.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function createAccountWithPassword() {
-    if (!supabase || !email.trim() || password.length < 6) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { data: { app: 'biptag' } }
-      });
-      if (error) throw error;
-      if (!data.session) {
-        setMessage('Conta criada. Confira sua caixa de entrada e confirme o e-mail antes de entrar.');
-        return;
-      }
-      setMessage('Conta criada e conectada. Use o mesmo e-mail e senha no celular.');
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Nao foi possivel criar a conta.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function signOut() {
-    if (!supabase) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-      setMessage('Sessao encerrada.');
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Nao foi possivel sair.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return <SettingsWorkspace readerConnected={reader.status === 'conectado'} accountConnected={Boolean(session)} accountEmail={session?.user.email}
     onHome={onHome} onBack={onBack} backHint={backHint}
-    readers={<ReaderPermissionsPanel reader={reader} />}
-    app={<AppInstallPanel />}
+    readers={<ReaderPermissionsPanel reader={reader} />} app={<AppInstallPanel />}
     account={<section className="account-settings" aria-label="Sua conta e suas auditorias">
-      <div className="experience-card account-settings__intro">
-        <span className="experience-icon"><UserIcon size={25} /></span>
-        <div><h2>{session ? 'Conta conectada' : 'Suas auditorias em outros aparelhos'}</h2><p>{session ? session.user.email : 'Use sua conta para proteger o trabalho e escolher quais backups abrir em cada aparelho.'}</p></div>
+      <div className="experience-card account-settings__intro"><span className="experience-icon"><UserIcon size={25} /></span>
+        <div><h2>{session ? 'Sua conta BIPTAG' : 'Conecte sua conta'}</h2><p>{session?.user.email ?? 'Entre ou crie sua conta na página Meu Perfil.'}</p></div>
       </div>
-      {isSupabaseConfigured ? <div className="form-card sync-card">
-        {!session ? <>
-          <h3>Entrar na conta</h3>
-          <label className="field-label" htmlFor="sync-email">E-mail</label>
-          <input id="sync-email" className="text-input" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="seuemail@exemplo.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-          <label className="field-label" htmlFor="sync-password">Senha</label>
-          <input id="sync-password" className="text-input" type="password" inputMode="text" autoComplete="current-password" placeholder="Mínimo de 6 caracteres" value={password} onChange={(event) => setPassword(event.target.value)} />
-          <button className="button button--primary button--full" disabled={busy || !email.trim() || password.length < 6} onClick={() => void signInWithPassword()}><UserIcon /> Entrar na conta</button>
-          <button className="button button--ghost button--full" disabled={busy || !email.trim() || password.length < 6} onClick={() => void createAccountWithPassword()}>Criar conta com este e-mail</button>
-          <small>Ainda não tem conta? Preencha o e-mail e escolha uma senha. Depois toque em criar conta.</small>
-        </> : <>
-          <button className="button button--ghost button--full" disabled={busy} onClick={() => void signOut()}><LogOutIcon size={19} /> Sair da conta</button>
-        </>}
-        {message && <div className="inline-status" role="status">{message}</div>}
-      </div> : <div className="experience-card"><h3>Conta indisponível neste acesso</h3><p>Você pode continuar trabalhando com os dados salvos neste aparelho.</p></div>}
+      <button className="button button--secondary button--full" onClick={onProfile}><UserIcon size={20} />Abrir Meu Perfil</button>
       <BackupSettings userId={session?.user.id} onMessage={setToast} confirm={message => appDialog.confirm({title: 'Recuperar uma cópia?', message, confirmLabel: 'Restaurar como cópia', cancelLabel: 'Cancelar'})} />
-    </section>}
-  />;
+    </section>} />;
 }
 
 export default App;

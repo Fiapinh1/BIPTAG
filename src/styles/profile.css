@@ -1,0 +1,61 @@
+.app-shell--profile .main-content { padding: 12px 16px 16px; }
+.profile-page { display: grid; gap: 16px; max-width: 680px; margin: 0 auto; padding-bottom: 12px; color: #122022; }
+.profile-page__heading h1 { margin: 4px 0 0; font-size: clamp(26px, 6vw, 32px); letter-spacing: -.8px; }
+.profile-identity { display: flex; align-items: center; gap: 18px; padding: 22px 18px; border: 1px solid #dfe7e3; border-radius: 24px; background: linear-gradient(135deg, #fff, #f0f6f2); }
+.profile-identity > div { min-width: 0; }
+.profile-identity h2 { margin: 0 0 7px; font-size: 19px; letter-spacing: -.4px; }
+.profile-email { margin: 0 0 12px; color: #62736e; font-size: 13px; overflow-wrap: anywhere; }
+.profile-avatar { --ring: #9ca3af; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 2px; border: 2px solid var(--ring); border-radius: 50%; box-sizing: border-box; }
+.profile-avatar--connected { --ring: #49bc25; }
+.profile-avatar--syncing { --ring: #3498f5; }
+.profile-avatar--offline { --ring: #f2ae30; }
+.profile-avatar--error { --ring: #ef4444; }
+.profile-avatar__image { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #eef2f0; color: #60736b; }
+.profile-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-avatar--large { width: 100px; height: 100px; border-width: 3px; padding: 4px; }
+.profile-avatar.is-syncing::after { position: absolute; inset: -2px; border: 2px solid var(--ring); border-radius: inherit; content: ''; animation: profile-ring-pulse 1.8s ease-in-out infinite; pointer-events: none; }
+.profile-avatar--large.is-syncing::after { border-width: 3px; }
+.app-shell .bottom-nav .nav-button:has(.profile-avatar) { gap: 2px; padding-top: 7px; }
+.app-shell .bottom-nav .nav-button .profile-avatar { font-size: inherit; }
+.profile-connection { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 30px; color: #5f6d68; background: #e7ece9; font-size: 11px; font-weight: 700; }
+.profile-connection > span { width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.profile-connection--connected { color: #287b15; background: #e8f5e5; }
+.profile-connection--syncing { color: #2369a4; background: #eaf3fd; }
+.profile-connection--offline { color: #93610e; background: #fff3db; }
+.profile-connection--error { color: #b72f2f; background: #feecec; }
+.profile-status { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: #66756e; }
+.profile-status svg { flex: 0 0 auto; }
+.profile-status p { margin: 0; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.profile-status--error { color: #b72f2f; }
+.profile-auth, .profile-picker { display: grid; gap: 12px; padding: 18px; border: 1px solid #dfe7e3; border-radius: 22px; background: #fff; }
+.profile-auth h2, .profile-picker h2 { margin: 0; font-size: 18px; letter-spacing: -.3px; }
+.profile-auth label { font-size: 13px; font-weight: 700; }
+.profile-auth .text-input { width: 100%; min-width: 0; min-height: 48px; border-color: #d8e2dc; color: #122022; font-size: 16px; }
+.profile-auth .text-input:focus { border-color: #149900; outline: 2px solid #14990022; }
+.profile-auth__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; padding: 4px; border-radius: 14px; background: #f1f5f2; }
+.profile-auth__tabs button { min-height: 42px; border: 0; border-radius: 10px; color: #66756e; background: transparent; font: inherit; font-size: 13px; font-weight: 700; }
+.profile-auth__tabs button[aria-pressed="true"] { color: #fff; background: #122022; box-shadow: 0 2px 6px #12202215; }
+.profile-auth__password-label { display: flex; align-items: center; justify-content: space-between; }
+.profile-auth__password-label button { min-height: 28px; padding: 0 5px; color: #426348; background: none; border: 0; font-size: 12px; }
+.profile-auth > small { color: #75837c; font-size: 11px; line-height: 1.6; text-align: center; }
+.profile-page .button--primary { background: #122022; border-color: #122022; color: #fff; }
+.profile-page .button--secondary { background: #e8f5e5; color: #285b2b; border-color: #d6e9d0; }
+.profile-page .button--ghost { color: #52675a; border-color: #dfe7e3; }
+.profile-picker__heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.profile-picker__heading > span { color: #738279; font-size: 12px; }
+.profile-picker__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; }
+.profile-picker__grid > button { display: flex; align-items: center; flex-direction: column; gap: 7px; min-width: 0; padding: 6px 2px; border: 0; border-radius: 12px; background: none; color: #62736a; font: inherit; cursor: pointer; }
+.profile-picker__grid > button > span { position: relative; width: clamp(44px, 14vw, 64px); height: clamp(44px, 14vw, 64px); border: 2px solid transparent; border-radius: 50%; padding: 3px; }
+.profile-picker__grid img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #f5f7f6; }
+.profile-picker__grid > button[aria-pressed="true"] { color: #216120; }
+.profile-picker__grid > button[aria-pressed="true"] > span { border-color: #49bc25; }
+.profile-picker__grid small { font-size: 10px; line-height: 1.25; text-align: center; }
+.profile-picker__check { position: absolute; right: -1px; bottom: 0; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #287b15; color: #fff; border: 2px solid #fff; }
+.profile-picker > p { margin: 0; color: #7a6a44; font-size: 12px; }
+.profile-message { padding: 12px 14px; border-radius: 14px; background: #e8f5e5; color: #285b2b; font-size: 13px; line-height: 1.5; }
+.profile-message.is-error { background: #fff0eb; color: #a03c30; }
+.profile-signout { margin-top: 4px; }
+.profile-page button:focus-visible { outline: 2px solid #149900; outline-offset: 3px; }
+@keyframes profile-ring-pulse { 0%, 100% { opacity: .25; transform: scale(1); } 50% { opacity: .65; transform: scale(1.08); } }
+@media (max-width: 359px) { .profile-identity { gap: 12px; padding: 18px 12px; }.profile-avatar--large { width: 80px; height: 80px; }.profile-identity h2 { font-size: 16px; }.profile-picker, .profile-auth { padding: 14px; } }
+@media (prefers-reduced-motion: reduce) { .profile-avatar.is-syncing::after { animation: none; } }

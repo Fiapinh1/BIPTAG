@@ -1,5 +1,13 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-09 — Meu Perfil e avatares
+
+- Terceira opção Perfil na navegação principal, com avatar e anel de conexão; menu da auditoria preservado.
+- Oito avatares fornecidos, catálogo único, precache offline e preferência por conta com reenvio pendente.
+- Página Meu Perfil com conta, formulário separado de cadastro/entrada, confirmação de senha e saída somente neste aparelho.
+- Indicador baseado em sessão, acesso real ao banco, operações e pendências; informações de erro e nova verificação no perfil.
+- Recuperação manual como cópia, fila de backups e leitura/gravação das tags preservadas; nenhum schema alterado.
+
 ## 2026-12-09 — Backups protegidos e recuperação manual
 
 - Removido o recebimento automático ao entrar na conta, durante o uso e nas telas de início/revisão.

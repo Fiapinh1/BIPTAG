@@ -17,6 +17,7 @@ O comando executa links locais da documentação, TypeScript, Vitest e build/PWA
 | Animais procurados | Brinco/fazenda, estado encontrado, confirmação vigente e atualização do banco |
 | PWA | Instalação, atualização e proteção de formulários em uso |
 | Backups | Confirmação exata, envio interrompido, leitura em voo, conta, versões, cópias e recuperação sem sobrescrita |
+| Perfil | Confirmação real de conexão, expiração, erros por operação, resposta tardia após troca de conta, cadastro e preferência de avatar offline |
 
 Os testes de persistência usam IndexedDB em memória por meio de `fake-indexeddb`. Eles não devem consultar dados reais de uma conta. Para verificações de navegador, use um perfil temporário e bloqueie as chamadas remotas quando o objetivo for apenas interface ou dados locais.
 
@@ -36,6 +37,8 @@ Na verificação de navegador, use duas sessões isoladas e uma conta de teste. 
 O cenário integrado acima passou com as leituras NFC simuladas. A gravação durante o envio levou cerca de 104 ms na base pequena e 915 ms na base de 590 tags com CPU desacelerada em 4×. São medições locais, sem garantia de tempo em todos os aparelhos ou redes. O teste real com o bastão e o telefone continua recomendado na rotina de validação do produto.
 
 ## Interface mobile
+
+O roteiro de [Meu Perfil](perfil.md) inclui criação de conta com e sem confirmação, validação da senha repetida, oito avatares, três itens de navegação com mesma largura, troca de avatar offline/reabertura/reenvio, erro de recebimento que persiste após uma checagem e saída local. As verificações de navegador interceptam o Auth e o banco com respostas simuladas; não criam contas reais nem disparam e-mails. Confira também os oito WebP no precache da PWA e ausência de rolagem horizontal em 320, 390 e 768 px.
 
 Confira pelo menos larguras de 320, 360 e 390 px, uma tela baixa e uma tela maior. No aparelho, teste também teclado, safe area, instalação PWA e rolagem.
 

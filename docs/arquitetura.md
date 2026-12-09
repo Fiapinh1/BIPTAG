@@ -52,6 +52,8 @@ A navegação principal é controlada por estado em `App.tsx`, não por uma bibl
 | Animais procurados | [animal-watches.ts](../src/services/animal-watches.ts), [AnimalWatchLookup.tsx](../src/components/AnimalWatchLookup.tsx) |
 | Armazenamento local | [db.ts](../src/db/db.ts), [tipos de domínio](../src/types/domain.ts) |
 | Conta e backup | [supabase.ts](../src/services/supabase.ts), [cloud-sync.ts](../src/services/cloud-sync.ts), [backup-controller.ts](../src/services/backup-controller.ts), [backup-queue.ts](../src/services/backup-queue.ts) |
+| Perfil, autenticação e conexão | [ProfilePage.tsx](../src/components/ProfilePage.tsx), [useProfile.ts](../src/hooks/useProfile.ts), [profile-auth.ts](../src/services/profile-auth.ts), [connection-state.ts](../src/services/connection-state.ts) |
+| Avatares por conta | [avatars.ts](../src/config/avatars.ts), [profile-avatar.ts](../src/services/profile-avatar.ts), [ProfileAvatar.tsx](../src/components/ProfileAvatar.tsx) |
 | Recuperação e arquivo completo | [backup-data.ts](../src/services/backup-data.ts), [backup-file.ts](../src/services/backup-file.ts), [BackupSettings.tsx](../src/components/BackupSettings.tsx) |
 | Instalação e atualização | [app-install.ts](../src/services/app-install.ts), [app-updates.ts](../src/services/app-updates.ts) |
 
