@@ -1,7 +1,12 @@
-.backup-status { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 12px; min-width: 0; color: #586864; background: #f5f7f6; font-size: 11px; line-height: 1.4; }
-.backup-status svg { flex-shrink: 0; }
-.backup-status--confirmed { color: #126218; }
-.backup-status--pending, .backup-status--error { color: #835909; }
+.backup-feedback { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; z-index: 1100; display: flex; align-items: center; gap: 10px; width: min(360px, calc(100% - 32px)); padding: 12px 15px; border: 1px solid #dbe5df; border-radius: 16px; color: #294938; background: #fffffffa; box-shadow: 0 8px 28px #12202220; transform: translateX(-50%); pointer-events: none; animation: backup-feedback-enter 160ms ease-out; }
+.backup-feedback > svg { flex-shrink: 0; }
+.backup-feedback strong, .backup-feedback span { display: block; }
+.backup-feedback strong { font-size: 13px; line-height: 1.4; }
+.backup-feedback span { margin-top: 3px; color: #64766c; font-size: 11px; line-height: 1.45; }
+.backup-feedback--success { border-color: #d4e8ce; background: #f2faef; color: #27631f; }
+.backup-feedback--pending { color: #8a662a; }
+@keyframes backup-feedback-enter { from { opacity: 0; transform: translate(-50%, -5px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .backup-feedback { animation: none; } }
 .backup-settings { display: grid; gap: 14px; min-width: 0; margin-top: 20px; }
 .backup-settings__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .backup-settings__heading h2 { margin: 4px 0 0; font-size: 21px; }
@@ -23,7 +28,3 @@
 .backup-settings__details .button, .backup-settings__details .backup-copy { margin-top: 10px; }
 .backup-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .audit-directory__recovered { display: block; margin-top: 3px; color: #126218; font-size: 11px; }
-@media (max-height: 700px) {
-  .app-shell--audit .backup-status { padding-block: 2px; font-size: 10px; }
-  .app-shell--audit .main-content:has(.audit-workspace--decision) > .backup-status { display: none; }
-}

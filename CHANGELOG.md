@@ -1,5 +1,12 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-09 — Backup sob demanda sem faixa fixa
+
+- Removida a mensagem permanente de backup de todas as telas.
+- Puxar para baixo no topo solicita o backup existente e mostra um aviso temporário, sem recarregar a página nem deslocar o conteúdo.
+- Atalho de nuvem em Opções → Fazer backup agora na conferência; alternativas sem conta/offline e mensagens de falha temporárias.
+- Envio automático, validação dos comprovantes, recuperação manual e lógica dos leitores preservados.
+
 ## 2026-12-09 — Avatares nas ilustrações
 
 - Corrigido o recorte circular do avatar no menu inferior, preservando o anel de conexão.

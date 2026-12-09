@@ -32,6 +32,10 @@ Uma leitura ou correção feita durante o envio não é marcada como protegida p
 
 Sem internet, os dados e a fila ficam no aparelho. Ao voltar a conexão ou reabrir o app, o processamento tenta continuar. O indicador distingue envio, confirmação, pendência e falha. Confirmação de uma versão anterior não significa que alterações posteriores já chegaram ao servidor.
 
+A mensagem não ocupa uma faixa fixa. [BackupFeedback.tsx](../src/components/BackupFeedback.tsx) oferece um aviso flutuante de aproximadamente 3,5 segundos ao puxar para baixo no topo da área de conteúdo ou usar **Opções → Fazer backup agora**, na conferência. A ação reutiliza o envio manual versionado existente; não recarrega a página, não recebe backups e não substitui dados. O horário exibido vem dos comprovantes persistidos; sem comprovação não há mensagem de backup confirmado. Conferências posteriores continuam sujeitas à fila automática.
+
+O gesto ignora campos, controles, rolagem de listas internas, movimentos curtos/laterais, múltiplos dedos e conteúdo que já está rolado. O botão continua disponível para teclado e navegadores sem suporte ao gesto. Avisos de falta de conta, offline ou falha também desaparecem; os detalhes e os estados duradouros permanecem em Meu Perfil. Não é necessário acionar o botão após cada animal: o envio automático continua ativo.
+
 ## Proteção no servidor
 
 A [migração protected_device_backups](../supabase/migrations/20261209132701_protected_device_backups.sql) foi aplicada ao projeto BIPTAG em 09/12/2026. Ela acrescenta:

@@ -42,6 +42,8 @@ O roteiro de [Meu Perfil](perfil.md) inclui criação de conta com e sem confirm
 
 Nas ilustrações de Novas tags e do resumo, confira o avatar escolhido, mudança de escolha, recorte circular do menu, alternativas sem sessão e reabertura offline. Em 320, 390 e 768 px, título e imagem devem permanecer separados, sem rolagem horizontal, mantendo os quatro itens do menu da auditoria.
 
+O aviso de backup deve aparecer apenas por solicitação e desaparecer em aproximadamente 3,5 segundos. Verifique o gesto de puxar com eventos de toque reais no topo, o atalho de nuvem em Opções, a ausência de recarga/deslocamento e a preservação do rascunho enquanto o envio fica em andamento. Campos, movimentos curtos, múltiplos dedos, listas internas e conteúdo já rolado não devem ativar o gesto. Teste sucesso com comprovante, erro de servidor com nova tentativa, falta de internet e ausência de conta, mantendo o backup automático.
+
 Confira pelo menos larguras de 320, 360 e 390 px, uma tela baixa e uma tela maior. No aparelho, teste também teclado, safe area, instalação PWA e rolagem.
 
 - O menu inferior precisa permanecer visível sem cobrir campos e botões.

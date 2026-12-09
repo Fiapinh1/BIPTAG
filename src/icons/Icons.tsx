@@ -257,6 +257,10 @@ export function UserIcon({ size = 22, ...props }: IconProps) {
   return <svg {...base(size)} {...props}><circle cx="12" cy="7.5" r="3.5" /><path d="M4.5 21v-2.5a7.5 7.5 0 0 1 15 0V21" /></svg>;
 }
 
+export function CloudUploadIcon({ size = 22, ...props }: IconProps) {
+  return <svg {...base(size)} {...props}><path d="M7 16H6a4 4 0 0 1-.7-7.94 6.5 6.5 0 0 1 12.5-1.6A4.8 4.8 0 0 1 19 16h-2" /><path d="m8.5 13 3.5-3.5 3.5 3.5M12 10v11" /></svg>;
+}
+
 export function CloudDownloadIcon({ size = 22, ...props }: IconProps) {
   return <svg {...base(size)} {...props}><path d="M6.5 17.5a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 17.7 10a4 4 0 0 1 .3 8" /><path d="M12 12v9m-3-3 3 3 3-3" /></svg>;
 }

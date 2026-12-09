@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { CheckIcon, CloudIcon, CloudDownloadIcon, DownloadIcon, RefreshIcon, TrashIcon } from '../icons/Icons';
+import { CloudIcon, CloudDownloadIcon, DownloadIcon, RefreshIcon, TrashIcon } from '../icons/Icons';
 import { ContextHelp } from './ContextHelp';
 import { getBackupStatus, requestDeviceBackup, subscribeBackupStatus } from '../services/backup-controller';
 import { listCloudBackups, readCloudBackup, requireBackupUser, syncAllAuditsToSupabase } from '../services/cloud-sync';
@@ -11,18 +11,6 @@ import { exportDeviceBackup, importDeviceBackup } from '../services/backup-file'
 import type { CloudBackup } from '../types/backup';
 
 const date = (value: string) => new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short'}).format(new Date(value));
-
-export function BackupStatusBar({connected}: {connected: boolean}) {
-  const state = useSyncExternalStore(subscribeBackupStatus, getBackupStatus);
-  const label = !connected ? 'Dados no aparelho · conecte a conta para backup'
-    : state.phase === 'confirmed' ? `Backup confirmado às ${state.confirmedAt ? new Date(state.confirmedAt).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '—'}`
-    : state.phase === 'sending' ? 'Enviando backup · pode continuar conferindo'
-    : state.phase === 'error' ? 'Backup pendente · dados mantidos no aparelho'
-    : state.phase === 'pending' ? 'Salvo no aparelho · backup pendente' : 'Dados mantidos neste aparelho';
-  return <div className={`backup-status backup-status--${connected ? state.phase : 'local'}`} role="status">
-    {state.phase === 'confirmed' && connected ? <CheckIcon size={14} /> : <CloudIcon size={14} />}<span>{label}</span>
-  </div>;
-}
 
 export function BackupSettings({userId, onMessage, confirm}: {
   userId?: string; onMessage: (message: string) => void; confirm: (message: string) => Promise<boolean>;

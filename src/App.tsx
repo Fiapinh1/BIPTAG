@@ -66,7 +66,8 @@ import { deriveReconciliation, hasPhysicalEvidence, isConfirmedEvidence, type Re
 import { supabase } from './services/supabase';
 import { moveAuditToTrash } from './services/backup-data';
 import { startDeviceBackups, requestDeviceBackup } from './services/backup-controller';
-import { BackupSettings, BackupStatusBar } from './components/BackupSettings';
+import { BackupSettings } from './components/BackupSettings';
+import {BackupFeedbackProvider, BackupMenuAction} from './components/BackupFeedback';
 import {
   classifyReading,
   correctConfirmedReading,
@@ -271,6 +272,7 @@ function formatRelativeTime(value: string) {
 }
 
 function App() {
+  const mainContent = useRef<HTMLElement>(null);
   const [view, setView] = useState<View>(() => readStoredView());
   const [online, setOnline] = useState(navigator.onLine);
   const [toast, setToast] = useState<string | null>(null);
@@ -468,11 +470,11 @@ function App() {
   }
 
   return (
+    <BackupFeedbackProvider userId={profile.connection.kind === 'disconnected' ? undefined : cloudSession?.user.id} content={mainContent}>
     <div className={`app-shell app-shell--${view}`}>
       <WaveHeader online={online} onHome={() => void navigate('home', true)} onSettings={() => void navigate('settings')} />
 
-      <main className="main-content">
-        <BackupStatusBar connected={Boolean(cloudSession)} />
+      <main className="main-content" ref={mainContent}>
         {view === 'home' && <AppUpdateNotice />}
         {view === 'home' && <ReaderSetupNotice reader={hhr5000} onSettings={() => void navigate('settings')} />}
         {view !== 'home' && view !== 'audit' && view !== 'registration' && view !== 'settings' && view !== 'profile' && view !== 'lookup' && view !== 'issues' && <PageNavigation onHome={() => void navigate('home', true)}
@@ -551,6 +553,7 @@ function App() {
       {toast ? <div className="toast">{toast}</div> : null}
       <AppDialogModal dialog={dialog} onClose={() => setDialog(null)} />
     </div>
+    </BackupFeedbackProvider>
   );
 }
 
@@ -2285,6 +2288,7 @@ function AuditView({
           <details className="audit-workspace__options">
             <summary aria-label="Opções da conferência"><MoreIcon size={20} /><span>Opções</span></summary>
             <div>
+              <BackupMenuAction />
               <button onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onBack(); }}><ArrowLeftIcon size={18} /> Voltar ao resumo</button>
               <button onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onHome(); }}><HomeIcon size={18} /> Ir para início</button>
               {readMode !== 'choose' && !scan && !outcome && <button onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); selectReadMode('choose'); }}><SwapIcon size={18} /> Trocar forma de leitura</button>}
