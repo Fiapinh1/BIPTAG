@@ -100,17 +100,16 @@
 .registration-workspace .registration-empty { border-color: #DCE5DE; }
 .registration-workspace .registration-empty > svg { color: #278123; }
 .registration-recent { min-width: 0; border: 1px solid #DCE5DE; border-radius: 16px; background: #FFFFFF; }
-.registration-recent > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 13px; color: #19362A; font-size: 12px; font-weight: 750; list-style: none; cursor: pointer; }
-.registration-recent > summary::-webkit-details-marker { display: none; }
-.registration-recent > summary > span { display: grid; place-items: center; min-width: 22px; padding: 3px 6px; border-radius: 6px; color: #477753; background: #F0F5EE; font-size: 11px; }
-.registration-recent > summary > svg { margin-left: auto; color: #60726A; }
-.registration-recent[open] > summary > svg { transform: rotate(90deg); }
+.registration-recent__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 10px 3px 13px; }
+.registration-recent__heading h2 { margin: 0; color: #19362a; font-size: 13px; }
 .registration-recent ul { margin: 0; padding: 0 13px; list-style: none; }
-.registration-recent li { display: flex; align-items: center; gap: 9px; padding: 11px 0; border-top: 1px solid #E4EBE5; color: #477753; }
-.registration-recent li > span { flex: 1; min-width: 0; }
+.registration-recent li { border-top: 1px solid #E4EBE5; }
+.registration-recent__edit { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 56px; padding: 9px 0; border: 0; color: #477753; background: transparent; text-align: left; cursor: pointer; }
+.registration-recent__edit > svg { flex-shrink: 0; }
+.registration-recent__edit > span { flex: 1; min-width: 0; }
+.registration-recent__edit > span:last-child { display: flex; align-items: center; flex: 0 0 auto; gap: 3px; font-size: 11px; }
 .registration-recent li strong { display: block; color: #19362A; font-size: 12px; overflow-wrap: anywhere; }
 .registration-recent li small { display: block; margin-top: 3px; color: #60726A; font-size: 11px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.registration-recent > .registration-text-button { width: 100%; }
 .registration-workspace :is(button, summary, input):focus-visible,
 .registration-pattern-dialog :is(button, input):focus-visible { outline-color: #278123; }
 .registration-pattern-dialog { --line: #DCE5DE; --brand-bg: #F5F7F6; --muted: #60726A; }

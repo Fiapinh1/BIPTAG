@@ -13,9 +13,13 @@ Dentro de uma auditoria, o menu inferior apresenta **Resumo**, **Auditar**, **Co
 1. Abra **Cadastrar novas tags** e informe ou escolha a fazenda.
 2. Escolha digitação manual, NFC do telefone ou bastão Bluetooth.
 3. Confira a tag, informe o brinco e salve o vínculo.
-4. Continue adicionando ou volte aos cadastros para consultar, corrigir, excluir ou exportar.
+4. Continue adicionando e, se precisar corrigir, toque em um dos **Últimos cadastros**. A lista completa continua disponível para consultar, excluir e exportar.
 
-A tela de adição é dedicada ao lançamento; as abas e a lista ficam fora dela. O rascunho é preservado por fazenda. Uma tag nova recebida pelo leitor não deve substituir um vínculo em preenchimento.
+A tela de adição é dedicada ao lançamento; as abas e a lista completa ficam fora dela. Os três últimos vínculos adicionados aparecem abaixo do formulário, com acesso direto à correção de tag ou brinco. A ordem considera a data de criação; corrigir um vínculo antigo não o transforma em um novo cadastro. O rascunho da próxima tag é preservado ao corrigir outro vínculo. Uma tag nova recebida pelo leitor não deve substituir um vínculo em preenchimento.
+
+A estrela no cabeçalho abre **Animais procurados**, sem ocupar uma seção permanente na tela. É possível marcar um brinco com observação antes de cadastrar qualquer tag naquela fazenda, editar/remover a marcação e marcar novamente um animal já encontrado. As marcações são as mesmas da auditoria: brinco e fazenda identificam a procura, sem depender da SmartTag.
+
+Ao salvar um vínculo ou uma correção cujo brinco esteja marcado, o app avisa **depois de confirmar o cadastro local**. **Animal encontrado** conclui a procura; **Manter aviso** conserva a marcação; **Corrigir cadastro** abre o vínculo salvo. Leituras recebidas enquanto esses diálogos estão abertos não substituem o preenchimento. Uma correção rápida mantém o NFC preparado para a próxima tag, e a lista completa conserva seu comportamento de encerrar o leitor ao sair da adição. Sem confirmação explícita, a marcação continua ativa.
 
 O padrão manual permite definir prefixo e total de dígitos. O campo não corta o que foi digitado: se ultrapassar o padrão, mostra o excesso em vermelho e impede salvar um identificador inválido. Colar a tag completa também passa pela validação. O padrão manual não altera os formatos recebidos por NFC ou Bluetooth.
 

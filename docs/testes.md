@@ -21,6 +21,8 @@ O comando executa links locais da documentação, TypeScript, Vitest e build/PWA
 
 Os testes de persistência usam IndexedDB em memória por meio de `fake-indexeddb`. Eles não devem consultar dados reais de uma conta. Para verificações de navegador, use um perfil temporário e bloqueie as chamadas remotas quando o objetivo for apenas interface ou dados locais.
 
+O cadastro inicial também cobre a marcação de brinco antes da primeira tag, o encontro explícito após salvar, a correção para um brinco procurado e rejeição de duplicidade sem concluir a procura. No navegador, confira os três últimos vínculos em ordem de criação, edição sem sair do lançamento/preservação do próximo rascunho, bloqueio de novas leituras durante os diálogos, NFC pronto ao fechar a correção e persistência offline das marcações. Confira ainda o recorte da logo oficial e ausência de rolagem horizontal em 320, 390 e 768 px.
+
 ## Recuperação e dois aparelhos
 
 Os testes unitários de backup cobrem envio interrompido, leitura/correção durante um envio, confirmação incorreta ou tardia, fila após reabertura, troca de conta, retorno a uma versão já confirmada, conteúdo danificado, 1.201 registros, restauração independente, lixeira sem exclusão remota e reversão completa de um arquivo cuja última entrada falha. Os testes de migração cobrem bancos já preenchidos nas versões 7 e 8.

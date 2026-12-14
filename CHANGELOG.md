@@ -1,5 +1,14 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-14 — Últimos cadastros e animais procurados nas novas tags
+
+- Três últimos vínculos visíveis no lançamento, com correção direta de tag/brinco e preservação do próximo rascunho.
+- Estrela discreta para marcar brincos antes da primeira tag, reutilizando as marcações por fazenda da auditoria.
+- Aviso após salvar o cadastro; encontrado somente por confirmação explícita, com opções de manter o aviso ou corrigir o vínculo.
+- Leituras protegidas enquanto os diálogos estão abertos, com NFC preparado ao retornar da correção rápida.
+- Recorte arredondado da logo oficial no cabeçalho, sem alterar os arquivos de imagem.
+- Marcações e cadastros continuam offline e nos backups existentes; nenhum schema ou formato de leitura alterado.
+
 ## 2026-12-09 — Perfil mais limpo
 
 - Formulário de acesso em destaque, sem cartões de apresentação e orientações repetidas.

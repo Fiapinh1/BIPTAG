@@ -22,6 +22,9 @@ import { NfcReaderIcon } from './NfcReaderIcon';
 import { nfcFeedback } from '../presentation/nfc-feedback';
 import {ProfileIllustration} from './ProfileIllustration';
 import type {ProfileAvatarOption} from '../config/avatars';
+import {RegistrationAnimalWatches, RegistrationWatchFound} from './RegistrationAnimalWatches';
+import {getAnimalWatch} from '../services/animal-watches';
+import type {AnimalWatch} from '../types/domain';
 
 export function RegistrationDirectory({ onOpen, onDelete, busy }: {
   onOpen: (id: string) => void;
@@ -130,13 +133,15 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const [editing, setEditing] = useState<RegisteredTag | null>(null);
   const [correctionAnimal, setCorrectionAnimal] = useState('');
   const [correctionTag, setCorrectionTag] = useState('');
+  const [watchManagerOpen, setWatchManagerOpen] = useState(false);
+  const [watchAlert, setWatchAlert] = useState<{watch: AnimalWatch; record: RegisteredTag} | null>(null);
   const animalInput = useRef<HTMLInputElement>(null);
   const tagInput = useRef<HTMLInputElement>(null);
   const nfcAttempt = useRef<AbortController | null>(null);
   const stopNfc = useRef<(() => void) | null>(null);
   const savingRef = useRef(false);
-  const latest = useRef({ mode, draft, records, tab, editing, readerOpen });
-  latest.current = { mode, draft, records, tab, editing, readerOpen };
+  const latest = useRef({ mode, draft, records, tab, editing, readerOpen, watchDialog: false });
+  latest.current = { mode, draft, records, tab, editing, readerOpen, watchDialog: watchManagerOpen || Boolean(watchAlert) };
 
   function changeDraft(next: Draft) {
     latest.current.draft = next;
@@ -149,7 +154,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
 
   function receive(tagNumber: string, source: RegisteredTag['source']) {
     const current = latest.current;
-    if (savingRef.current || current.tab !== 'register' || current.editing || current.readerOpen) return;
+    if (savingRef.current || current.tab !== 'register' || current.editing || current.readerOpen || current.watchDialog) return;
     if (current.draft.tagNumber) {
       if (current.draft.tagNumber !== tagNumber) setNotice('Conclua o vínculo atual antes de ler outra tag.');
       return;
@@ -157,7 +162,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     const invalid = registrationTagError(tagNumber);
     if (invalid) { setError(invalid); feedbackWarning(); return; }
     const existing = current.records.find((item) => item.tagNumber === tagNumber);
-    if (existing) { setError(`Esta tag já está cadastrada no animal ${existing.animal}. Volte aos cadastros para corrigir.`); feedbackWarning(); return; }
+    if (existing) { setError(`Esta tag já está cadastrada no animal ${existing.animal}. Use Corrigir nos últimos cadastros ou na lista.`); feedbackWarning(); return; }
     setError(''); setNotice(''); setSaved(null);
     changeDraft({ tagNumber, animal: current.draft.animal, source });
     animalInput.current?.focus({ preventScroll: true });
@@ -169,8 +174,9 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   });
   useEffect(() => () => { nfcAttempt.current?.abort(); stopNfc.current?.(); }, []);
   useEffect(() => {
-    if (mode !== 'phone' || tab !== 'register' || editing) deactivateNfc();
-  }, [mode, tab, Boolean(editing)]);
+    // Recent corrections pause delivery through receive(), keeping the reader ready on return.
+    if (mode !== 'phone' || tab !== 'register') deactivateNfc();
+  }, [mode, tab]);
   useEffect(() => { scrollPageToTop(); }, [tab]);
 
   function deactivateNfc() {
@@ -197,8 +203,12 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     if (savingRef.current) return;
     savingRef.current = true; setSaving(true); setError('');
     try {
-      const record = await saveRegisteredTag({ farmId: farm.id, ...latest.current.draft });
-      changeDraft({ ...emptyDraft }); setSaved(record); setNotice(''); feedbackCorrect();
+      const nextDraft = {...latest.current.draft};
+      const watch = await getAnimalWatch(farm.name, nextDraft.animal);
+      const record = await saveRegisteredTag({ farmId: farm.id, ...nextDraft });
+      changeDraft({ ...emptyDraft }); setSaved(record); setNotice('');
+      if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record}); feedbackWarning();}
+      else feedbackCorrect();
       if (mode === 'manual') tagInput.current?.focus({ preventScroll: true });
       else animalInput.current?.blur();
     } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar. Seus dados continuam na tela.'); feedbackWarning(); }
@@ -216,9 +226,12 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     savingRef.current = true; setSaving(true); setError('');
     try {
       if (!await confirm('Confirmar correção?', `Vínculo atual: tag ${editing.tagNumber}, animal ${editing.animal}. Novo vínculo: tag ${correctionTag.trim()}, animal ${correctionAnimal.trim()}.`)) return;
-      await saveRegisteredTag({ farmId: farm.id, tagNumber: correctionTag, animal: correctionAnimal, source: editing.source,
+      const watch = await getAnimalWatch(farm.name, correctionAnimal);
+      const corrected = await saveRegisteredTag({ farmId: farm.id, tagNumber: correctionTag, animal: correctionAnimal, source: editing.source,
         correction: { id: editing.id, expectedUpdatedAt: editing.updatedAt } });
+      if (saved?.id === corrected.id) setSaved(corrected);
       setEditing(null); setNotice('Vínculo corrigido e salvo neste aparelho.');
+      if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record: corrected}); feedbackWarning();}
     } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível corrigir o vínculo.'); }
     finally { savingRef.current = false; setSaving(false); }
   }
@@ -236,6 +249,8 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   }
 
   const filtered = records.filter((item) => item.tagNumber.includes(query.trim()) || item.animal.includes(query.trim()));
+  const recent = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
+  function openCorrection(record: RegisteredTag) {latest.current.editing = record; setError(''); setEditing(record); setCorrectionAnimal(record.animal); setCorrectionTag(record.tagNumber);}
   const manualEntry = mode === 'manual' && (!draft.tagNumber || draft.source === 'manual');
   const draftPattern = draft.source === 'manual' ? farm.manualTagPattern : undefined;
   const correctionInvalid = editing && correctionTag !== editing.tagNumber ? registrationTagError(correctionTag, editing.source === 'manual' ? farm.manualTagPattern : undefined) : null;
@@ -248,7 +263,9 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     <header className="registration-header">
       <button className="registration-back" aria-label={adding ? 'Voltar aos cadastros' : 'Início'} onClick={adding ? () => { setTab('list'); setError(''); setNotice(''); } : onHome}><ArrowLeftIcon size={19} /><span>{adding ? 'Voltar' : 'Início'}</span></button>
       <div><span>{adding ? 'ADICIONAR TAG' : 'CADASTRO DE TAGS'}</span><h1>{farm.name}</h1></div>
-      <span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>
+      <div className="registration-header-tools"><span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>
+        <RegistrationAnimalWatches farmName={farm.name} disabled={saving || Boolean(editing || watchAlert)} onOpenChange={open => {latest.current.watchDialog = open; setWatchManagerOpen(open);}} />
+      </div>
     </header>
     {!adding && <div className="registration-tabs" role="group" aria-label="Páginas do cadastro">
       <button aria-pressed={tab === 'register'} onClick={() => { setTab('register'); setError(''); setNotice(''); }}><PlusIcon size={18} />Cadastrar</button>
@@ -289,14 +306,14 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
           {(draft.tagNumber || draft.animal) && <button type="button" className="registration-text-button" disabled={saving} onClick={() => void clearDraft()}>Limpar leitura atual</button>}
         </form>
         </>}
-        {!adding && records.length > 0 && <details className="registration-recent"><summary>Últimos cadastros<span>{records.length}</span><ChevronRightIcon size={18} /></summary><ul>{records.slice(0, 3).map(record => <li key={record.id}><CowIcon size={18} /><span><strong>Animal {record.animal}</strong><small>{record.tagNumber}</small></span><CheckIcon size={17} /></li>)}</ul><button className="registration-text-button" onClick={() => setTab('list')}>Ver todos os cadastros<ChevronRightIcon size={16} /></button></details>}
+        {recent.length > 0 && <section className="registration-recent" aria-label="Últimos cadastros"><div className="registration-recent__heading"><h2>Últimos cadastros</h2><ContextHelp title="Corrigir sem sair do lançamento"><p>Os três últimos vínculos adicionados aparecem aqui. Toque em Corrigir para ajustar a tag ou o brinco sem sair desta tela. O preenchimento da próxima tag é preservado.</p></ContextHelp></div><ul>{recent.map(record => <li key={record.id}><button type="button" className="registration-recent__edit" disabled={saving} onClick={() => openCorrection(record)} aria-label={`Corrigir cadastro do animal ${record.animal}`}><CowIcon size={18} /><span><strong>Brinco {record.animal}</strong><small>{record.tagNumber}</small></span><span>Corrigir<ChevronRightIcon size={15} /></span></button></li>)}</ul></section>}
       </> : <>
         <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Exporte SmartTag, animal e data em Excel. Para usar no Nedap, importe a planilha pelo sistema da fazenda.</p></ContextHelp><button className="registration-icon-button" aria-label="Exportar cadastros em Excel" disabled={!records.length || saving} onClick={() => { try { exportRegistrationWorkbook(farm, records); } catch { setError('Não foi possível exportar. Tente novamente.'); } }}><DownloadIcon size={20} /><span>Exportar</span></button></div></div>
         <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder="Buscar tag ou animal" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {error && <p className="registration-error" role="alert">{error}</p>}{notice && <p className="registration-success" role="status">{notice}</p>}
         {filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>
           <span className="registration-record-animal"><CowIcon size={20} /><span><small>ANIMAL</small><strong>{record.animal}</strong></span></span>
-          <div className="registration-record-actions"><button disabled={saving} onClick={() => { setError(''); setEditing(record); setCorrectionAnimal(record.animal); setCorrectionTag(record.tagNumber); }}>Corrigir</button><button disabled={saving} onClick={() => void removeRecord(record)} aria-label={`Excluir vínculo do animal ${record.animal}`} title="Excluir vínculo"><TrashIcon size={18} /></button></div>
+          <div className="registration-record-actions"><button disabled={saving} onClick={() => openCorrection(record)}>Corrigir</button><button disabled={saving} onClick={() => void removeRecord(record)} aria-label={`Excluir vínculo do animal ${record.animal}`} title="Excluir vínculo"><TrashIcon size={18} /></button></div>
           <div className="registration-record-tag"><TagIcon size={16} /><span>{record.tagNumber}</span></div><small className="registration-record-date">{new Date(record.createdAt).toLocaleString('pt-BR')}{record.corrections.length > 0 ? ' · Corrigido' : ''}</small>
         </li>)}</ul> : <div className="registration-empty"><TagIcon size={30} /><h3>{query ? 'Nenhum vínculo encontrado' : 'Seu primeiro vínculo começa aqui'}</h3><p>{query ? 'Tente outro número de tag ou animal.' : 'Leia uma tag e informe o brinco para montar o cadastro da fazenda.'}</p>{!query && <button className="button button--primary" onClick={() => setTab('register')}>Cadastrar primeira tag</button>}</div>}
       </>}
@@ -308,5 +325,6 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
       {error && <p className="registration-error" role="alert">{error}</p>}
       <button className="button button--primary button--full" disabled={saving || Boolean(correctionInvalid) || !correctionAnimal.trim() || (correctionAnimal.trim() === editing.animal && correctionTag === editing.tagNumber)}>{saving ? 'Salvando…' : 'Salvar correção'}</button>
     </form></div>}
+    {watchAlert && <RegistrationWatchFound watch={watchAlert.watch} record={watchAlert.record} onDismiss={() => setWatchAlert(null)} onCorrect={() => {const record = watchAlert.record; setWatchAlert(null); openCorrection(record);}} />}
   </section>;
 }

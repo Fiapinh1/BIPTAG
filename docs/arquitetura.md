@@ -50,6 +50,7 @@ A navegação principal é controlada por estado em `App.tsx`, não por uma bibl
 | Cadastro sem auditoria | [tag-registration.ts](../src/services/tag-registration.ts), [registration-pattern.ts](../src/services/registration-pattern.ts) |
 | Erros de SmartTags | [known-issues.ts](../src/services/known-issues.ts), [KnownIssueTagPicker.tsx](../src/components/KnownIssueTagPicker.tsx) |
 | Animais procurados | [animal-watches.ts](../src/services/animal-watches.ts), [AnimalWatchLookup.tsx](../src/components/AnimalWatchLookup.tsx) |
+| Procura e últimos vínculos no cadastro inicial | [RegistrationAnimalWatches.tsx](../src/components/RegistrationAnimalWatches.tsx), [TagRegistration.tsx](../src/components/TagRegistration.tsx) |
 | Armazenamento local | [db.ts](../src/db/db.ts), [tipos de domínio](../src/types/domain.ts) |
 | Conta e backup | [supabase.ts](../src/services/supabase.ts), [cloud-sync.ts](../src/services/cloud-sync.ts), [backup-controller.ts](../src/services/backup-controller.ts), [backup-queue.ts](../src/services/backup-queue.ts) |
 | Perfil, autenticação e conexão | [ProfilePage.tsx](../src/components/ProfilePage.tsx), [useProfile.ts](../src/hooks/useProfile.ts), [profile-auth.ts](../src/services/profile-auth.ts), [connection-state.ts](../src/services/connection-state.ts) |
