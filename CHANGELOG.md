@@ -1,5 +1,12 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-14 — CSV no padrão de importação
+
+- Exportação de Novas tags com escolha entre Excel existente e CSV no modelo fornecido.
+- Seleção de TAG1, TAG2 ou TAG3 antes de baixar cada CSV; brinco em Animal number e demais campos vazios.
+- Preservados os 11 cabeçalhos originais, sua ordem, o separador por vírgula e os identificadores como texto literal.
+- Geração local/offline sem alteração de cadastros, leitores, auditorias ou backups.
+
 ## 2026-12-14 — Últimos cadastros e animais procurados nas novas tags
 
 - Três últimos vínculos visíveis no lançamento, com correção direta de tag/brinco e preservação do próximo rascunho.

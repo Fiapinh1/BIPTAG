@@ -4,12 +4,12 @@ import { db } from '../db/db';
 import type { HHR5000Reader } from '../hooks/useHHR5000';
 import type { RegisteredTag, RegistrationFarm } from '../types/registration';
 import { createRegistrationFarm, deleteRegisteredTag, deleteRegistrationFarm, registrationTagError, saveRegisteredTag } from '../services/tag-registration';
-import { exportRegistrationWorkbook } from '../services/registration-export';
+import { RegistrationExport } from './RegistrationExport';
 import { isWebNfcSupported, startNfcReader } from '../services/nfc';
 import { describeReaderError } from '../services/reader-access';
 import { feedbackCorrect, feedbackWarning } from '../services/feedback';
 import { scrollPageToTop } from '../services/page-scroll';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, DownloadIcon, FarmIcon, KeyboardIcon, PlusIcon, SearchIcon, SwapIcon, TagIcon, TrashIcon } from '../icons/Icons';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, FarmIcon, KeyboardIcon, PlusIcon, SearchIcon, SwapIcon, TagIcon, TrashIcon } from '../icons/Icons';
 import { HHR5000Connector } from './HHR5000Connector';
 import { RegistrationManualTag } from './RegistrationManualTag';
 import { ContextHelp } from './ContextHelp';
@@ -308,7 +308,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
         </>}
         {recent.length > 0 && <section className="registration-recent" aria-label="Últimos cadastros"><div className="registration-recent__heading"><h2>Últimos cadastros</h2><ContextHelp title="Corrigir sem sair do lançamento"><p>Os três últimos vínculos adicionados aparecem aqui. Toque em Corrigir para ajustar a tag ou o brinco sem sair desta tela. O preenchimento da próxima tag é preservado.</p></ContextHelp></div><ul>{recent.map(record => <li key={record.id}><button type="button" className="registration-recent__edit" disabled={saving} onClick={() => openCorrection(record)} aria-label={`Corrigir cadastro do animal ${record.animal}`}><CowIcon size={18} /><span><strong>Brinco {record.animal}</strong><small>{record.tagNumber}</small></span><span>Corrigir<ChevronRightIcon size={15} /></span></button></li>)}</ul></section>}
       </> : <>
-        <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Exporte SmartTag, animal e data em Excel. Para usar no Nedap, importe a planilha pelo sistema da fazenda.</p></ContextHelp><button className="registration-icon-button" aria-label="Exportar cadastros em Excel" disabled={!records.length || saving} onClick={() => { try { exportRegistrationWorkbook(farm, records); } catch { setError('Não foi possível exportar. Tente novamente.'); } }}><DownloadIcon size={20} /><span>Exportar</span></button></div></div>
+        <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Excel mantém a planilha de cadastros. CSV segue o modelo de importação: escolha TAG1, TAG2 ou TAG3 antes de baixar. O brinco vai em Animal number; os demais campos ficam vazios.</p><p>A exportação inclui todos os vínculos desta fazenda, mesmo com uma busca ativa. A importação é feita pelo sistema da fazenda.</p></ContextHelp><RegistrationExport farm={farm} records={records} disabled={saving} /></div></div>
         <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder="Buscar tag ou animal" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {error && <p className="registration-error" role="alert">{error}</p>}{notice && <p className="registration-success" role="status">{notice}</p>}
         {filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>

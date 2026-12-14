@@ -1,0 +1,25 @@
+.registration-export-dialog { width: min(440px, calc(100% - 24px)); max-height: calc(var(--app-viewport-height, 100dvh) - 32px); margin: auto; padding: 20px; overflow-y: auto; border: 1px solid #DCE5DE; border-radius: 20px; color: #122022; background: #FFFFFF; box-shadow: 0 24px 70px #12202233; }
+.registration-export-dialog::backdrop { background: #12202299; backdrop-filter: blur(4px); }
+.registration-export-dialog__heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.registration-export-dialog__heading h2 { margin: 0; font-size: 22px; line-height: 1.25; }
+.registration-export-dialog__heading .app-modal__close { flex-shrink: 0; width: 44px; min-height: 44px; }
+.registration-export-dialog__summary { margin: 10px 0 18px; color: #60726A; font-size: 13px; overflow-wrap: anywhere; }
+.registration-export-formats { display: grid; gap: 10px; }
+.registration-export-formats > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 76px; padding: 14px; border: 1px solid #DCE5DE; border-radius: 14px; color: #3B6245; background: #F5F7F6; text-align: left; font: inherit; cursor: pointer; }
+.registration-export-formats > button > span { flex: 1; display: grid; gap: 4px; }
+.registration-export-formats strong { color: #122022; font-size: 15px; }
+.registration-export-formats small { color: #60726A; font-size: 12px; }
+.registration-export-dialog form { display: grid; gap: 10px; }
+.registration-export-dialog fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.registration-export-dialog legend { margin-bottom: 12px; font-size: 15px; line-height: 1.5; font-weight: 650; }
+.registration-export-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.registration-export-slots label { position: relative; min-width: 0; cursor: pointer; }
+.registration-export-slots input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.registration-export-slots span { display: grid; place-items: center; min-height: 48px; border: 1px solid #DCE5DE; border-radius: 12px; color: #60726A; background: #F5F7F6; font-size: 14px; font-weight: 750; }
+.registration-export-slots input:checked + span { border-color: #278123; color: #185C20; background: #E8F5E5; }
+.registration-export-slots input:focus-visible + span { outline: 2px solid #278123; outline-offset: 2px; }
+.registration-export-dialog__hint { margin: 4px 0 8px; color: #60726A; font-size: 12px; line-height: 1.6; }
+.registration-export-dialog .button { min-height: 48px; font-size: 14px; }
+.registration-export-dialog .button--primary { color: #FFFFFF; border-color: #122022; background: #122022; }
+.registration-export-dialog button:focus-visible { outline: 2px solid #278123; outline-offset: 2px; }
+.registration-export-dialog button:disabled { opacity: .5; cursor: not-allowed; }

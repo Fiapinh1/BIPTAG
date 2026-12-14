@@ -25,6 +25,10 @@ O padrão manual permite definir prefixo e total de dígitos. O campo não corta
 
 Cada fazenda permite um vínculo por tag e por animal. Esses cadastros ficam no aparelho e não criam uma auditoria nem ocorrências de conferência. A exportação apresenta os vínculos registrados; não faz o cadastro automaticamente no Nedap.
 
+Na lista completa, **Exportar** permite baixar **Excel (.xlsx)** no formato atual ou **CSV (.csv)** no [modelo de importação fornecido](import-csv-template.csv). Antes de baixar o CSV, escolha **TAG1**, **TAG2** ou **TAG3**. O brinco ocupa `Animal number` e a SmartTag ocupa somente a coluna escolhida. As 11 colunas permanecem na ordem e com os nomes exatos do modelo, inclusive os espaços antes de `Tag 2` e `Tag 3`; todos os campos não utilizados ficam vazios. O CSV usa vírgulas, UTF-8 sem BOM e identificadores literais, sem conversão para números ou fórmulas. Ao abri-lo no Excel, importe as colunas de identificadores como texto para preservar zeros iniciais e tags longas.
+
+Ambos os formatos incluem **todos os vínculos atuais da fazenda**, mesmo com uma busca ativa, em ordem de criação. Correções usam os valores atuais; o histórico de correções e os animais de exemplo do modelo não são exportados. O download funciona offline e não altera os cadastros, as auditorias ou os backups.
+
 ## Criar auditoria com planilha
 
 Informe a fazenda e selecione o `Tags.xlsx` exportado do Nedap. O preparo apresenta o resumo reconhecido, os avisos da planilha, o padrão das tags e o cadastro opcional de erros de SmartTags.
