@@ -1,5 +1,11 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-21 — Download do modelo de brincos
+
+- Atalho Baixar modelo junto ao seletor da lista, no novo cadastro e em fazendas existentes.
+- Excel gerado offline com os 11 cabeçalhos, três exemplos fictícios e aba Como preencher.
+- Orientações no ícone de ajuda e preservação do arquivo selecionado e dos cadastros.
+
 ## 2026-12-21 — Cadastro de tags com lista de animais
 
 - Modos Sem planilha e Com planilha, com importação de brincos e lotes em CSV/Excel e prévia antes de salvar.

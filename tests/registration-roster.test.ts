@@ -9,6 +9,8 @@ import {parseRegistrationRoster, registrationRosterProgress} from '../src/servic
 import {attachRegistrationRoster, createRegistrationFarm, deleteRegisteredTag, RegistrationAnimalNotListedError, saveRegisteredTag} from '../src/services/tag-registration';
 import {captureWorkspace, decodeDocument, encodeDocument, restoreDocument, validateDocument} from '../src/services/backup-data';
 import {exportDeviceBackup, importDeviceBackup} from '../src/services/backup-file';
+import {createRegistrationRosterTemplate} from '../src/services/registration-roster-template';
+import {REGISTRATION_CSV_HEADERS} from '../src/services/registration-export';
 
 const roster: RegistrationRoster = {sourceFileName: 'Animais.csv', importedAt: '2026-12-21T12:00:00.000Z', animals: [{animal: '13', lot: 'Lote 1'}, {animal: '150', lot: 'Vacas Secas'}]};
 const input = {tagNumber: '984000000000010', animal: '13', source: 'nfc' as const};
@@ -17,6 +19,19 @@ beforeEach(async () => {vi.stubGlobal('crypto', webcrypto); await db.open(); for
 afterEach(() => vi.unstubAllGlobals());
 
 describe('lista de brincos para primeiro cadastro', () => {
+  it('generates an Excel template that can be imported directly, with the correct headers and optional lot examples', async () => {
+    const book = createRegistrationRosterTemplate();
+    expect(book.SheetNames).toEqual(['Animais', 'Como preencher']);
+    const rows = XLSX.utils.sheet_to_json<string[]>(book.Sheets.Animais, {header: 1, raw: false, defval: ''});
+    expect(rows[0]).toEqual([...REGISTRATION_CSV_HEADERS]);
+    expect(rows.slice(1).every(row => row.every((cell, index) => index === 0 || index === 5 || cell === ''))).toBe(true);
+    const buffer = XLSX.write(book, {type: 'array', bookType: 'xlsx'});
+    const preview = await parseRegistrationRoster({name: 'Modelo_Brincos_BIPTAG.xlsx', arrayBuffer: async () => buffer} as File);
+    expect(preview.roster.animals).toEqual([{animal: '1001', lot: 'Lote 1'}, {animal: '1002', lot: 'Lote 2'}, {animal: '1003', lot: null}]);
+    expect(preview.rowsWithTags).toBe(0);
+    expect(await db.registrationFarms.count()).toBe(0);
+  });
+
   it('imports the supplied BOM CSV with 62 animals and all four lots, without needing any tag', async () => {
     const source = readFileSync(new URL('../docs/arquivo/Modelo Brinco Cadastro.csv', import.meta.url), 'utf8');
     const preview = await parseRegistrationRoster(csv(source, 'Modelo Brinco Cadastro.csv'));

@@ -31,6 +31,8 @@ Cada fazenda permite um vínculo por tag e por animal. Esses cadastros ficam no 
 
 A prévia informa o total de animais e lotes. Linhas repetidas com o mesmo brinco/lote são unificadas com aviso; brincos inválidos, cabeçalhos ambíguos ou o mesmo brinco em lotes diferentes impedem a importação. Tags preenchidas no arquivo são avisadas e **não criam vínculos**. A lista somente é salva quando o usuário inicia o cadastro ou confirma **Usar esta lista**.
 
+**Baixar modelo**, junto à seleção do arquivo, gera `Modelo_Brincos_BIPTAG.xlsx`, inclusive offline. A aba **Animais** mantém os 11 cabeçalhos do modelo e três exemplos fictícios de brinco/lote, que devem ser substituídos pelos animais da fazenda; os demais campos ficam vazios. A aba **Como preencher** e o ícone de ajuda explicam o preenchimento. O atalho aparece tanto em **Com planilha** quanto ao importar uma lista em fazenda existente e não altera o arquivo selecionado ou os cadastros.
+
 Fazendas existentes sem lista oferecem **Usar lista de animais**, preservando todos os vínculos já cadastrados. Uma lista já importada não é substituída por outra importação. O fluxo **Sem planilha** mantém suas regras atuais.
 
 Ao salvar um brinco presente na lista, o cadastro segue normalmente. Um brinco fora da lista abre **Brinco não está na listagem**, mostrando brinco e SmartTag: **Cadastrar novo animal** confirma a inclusão; **Corrigir brinco** volta ao preenchimento sem perder a tag. A mesma confirmação vale ao corrigir um vínculo para um brinco novo. Nenhum vínculo é gravado antes da confirmação, e leituras recebidas durante o diálogo não substituem a leitura atual. Duplicidades e conflitos continuam bloqueados pelas regras existentes.
