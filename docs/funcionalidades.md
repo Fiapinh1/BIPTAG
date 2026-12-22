@@ -10,7 +10,7 @@ Dentro de uma auditoria, o menu inferior apresenta **Resumo**, **Auditar**, **Co
 
 ## Cadastro de novas tags, sem auditoria
 
-1. Abra **Cadastrar novas tags** e informe ou escolha a fazenda.
+1. Abra **Cadastrar novas tags**, informe ou escolha a fazenda e selecione **Sem planilha** ou **Com planilha**.
 2. Escolha digitação manual, NFC do telefone ou bastão Bluetooth.
 3. Confira a tag, informe o brinco e salve o vínculo.
 4. Continue adicionando e, se precisar corrigir, toque em um dos **Últimos cadastros**. A lista completa continua disponível para consultar, excluir e exportar.
@@ -25,9 +25,27 @@ O padrão manual permite definir prefixo e total de dígitos. O campo não corta
 
 Cada fazenda permite um vínculo por tag e por animal. Esses cadastros ficam no aparelho e não criam uma auditoria nem ocorrências de conferência. A exportação apresenta os vínculos registrados; não faz o cadastro automaticamente no Nedap.
 
+### Cadastro com lista de animais
+
+**Com planilha** aceita CSV ou Excel (`.xlsx`/`.xls`), usando como referência o [modelo de brincos fornecido](arquivo/Modelo%20Brinco%20Cadastro.csv). O brinco pode estar em `Animal number`, `Animal`, `Brinco`, `Número do brinco` ou `Número do animal`; o lote opcional em `Pen`, `Lote` ou `Grupo`. Brincos são identificadores numéricos de até 30 dígitos e preservam zeros iniciais. O lote mostrado pertence ao animal informado, sem inferir o lote dos próximos animais.
+
+A prévia informa o total de animais e lotes. Linhas repetidas com o mesmo brinco/lote são unificadas com aviso; brincos inválidos, cabeçalhos ambíguos ou o mesmo brinco em lotes diferentes impedem a importação. Tags preenchidas no arquivo são avisadas e **não criam vínculos**. A lista somente é salva quando o usuário inicia o cadastro ou confirma **Usar esta lista**.
+
+Fazendas existentes sem lista oferecem **Usar lista de animais**, preservando todos os vínculos já cadastrados. Uma lista já importada não é substituída por outra importação. O fluxo **Sem planilha** mantém suas regras atuais.
+
+Ao salvar um brinco presente na lista, o cadastro segue normalmente. Um brinco fora da lista abre **Brinco não está na listagem**, mostrando brinco e SmartTag: **Cadastrar novo animal** confirma a inclusão; **Corrigir brinco** volta ao preenchimento sem perder a tag. A mesma confirmação vale ao corrigir um vínculo para um brinco novo. Nenhum vínculo é gravado antes da confirmação, e leituras recebidas durante o diálogo não substituem a leitura atual. Duplicidades e conflitos continuam bloqueados pelas regras existentes.
+
+O progresso mostra os animais da listagem com tag sobre o total original, com os novos animais em contagem separada. Na aba **Cadastros**, **Todos** reúne a lista original e os novos vínculos; **Sem tag** mostra os animais esperados ainda não vinculados. É possível buscar por brinco, tag ou lote e selecionar um animal pendente para cadastrar sua tag. Ao corrigir ou excluir um vínculo, os totais são recalculados; um animal original sem vínculo volta a aparecer como pendente. Novos animais fora da listagem acompanham os vínculos atuais, evitando manter brincos digitados incorretamente após uma correção.
+
+A lista original e seus lotes ficam em `RegistrationFarm.animalRoster`, no IndexedDB existente, e entram nos backups completos e protegidos do conjunto de cadastros. A restauração conserva a lista em uma cópia independente da fazenda. Nenhuma tabela remota ou migração do banco local é necessária; as auditorias permanecem separadas.
+
+### Exportação dos vínculos
+
 Na lista completa, **Exportar** permite baixar **Excel (.xlsx)** no formato atual ou **CSV (.csv)** no [modelo de importação fornecido](import-csv-template.csv). Antes de baixar o CSV, escolha **TAG1**, **TAG2** ou **TAG3**. O brinco ocupa `Animal number` e a SmartTag ocupa somente a coluna escolhida. As 11 colunas permanecem na ordem e com os nomes exatos do modelo, inclusive os espaços antes de `Tag 2` e `Tag 3`; todos os campos não utilizados ficam vazios. O CSV usa vírgulas, UTF-8 sem BOM e identificadores literais, sem conversão para números ou fórmulas. Ao abri-lo no Excel, importe as colunas de identificadores como texto para preservar zeros iniciais e tags longas.
 
 Ambos os formatos incluem **todos os vínculos atuais da fazenda**, mesmo com uma busca ativa, em ordem de criação. Correções usam os valores atuais; o histórico de correções e os animais de exemplo do modelo não são exportados. O download funciona offline e não altera os cadastros, as auditorias ou os backups.
+
+No cadastro com lista, os animais ainda sem tag não são incluídos na exportação de vínculos. Os formatos Excel/CSV existentes são preservados; lotes e demais metadados da lista não são acrescentados a esses arquivos nesta implementação.
 
 ## Criar auditoria com planilha
 

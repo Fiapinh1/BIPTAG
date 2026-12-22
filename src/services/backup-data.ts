@@ -2,6 +2,7 @@ import { db, newId } from '../db/db';
 import type { AuditBackupData, BackupDocument, WorkspaceBackupData } from '../types/backup';
 import { registrationFarmKey } from './tag-registration';
 import { rebuildEffectiveState } from './audit-engine';
+import {isRegistrationRoster} from './registration-roster';
 
 export const sourceTables = () => [db.audits, db.tagAssignments, db.effectiveTagAssignments, db.auditRecords,
   db.importIssues, db.knownIssues, db.registrationFarms, db.registeredTags, db.animalWatches];
@@ -80,6 +81,7 @@ export function validateDocument(input: unknown): BackupDocument {
     const d = doc.data;
     if (![d.registrationFarms, d.registeredTags, d.animalWatches].every(rows)) throw new Error('Cadastros incompletos no backup.');
     const farms = new Set(d.registrationFarms.map(row => row.id));
+    if (d.registrationFarms.some(row => row.animalRoster !== undefined && !isRegistrationRoster(row.animalRoster))) throw new Error('Lista de animais incompleta ou inválida no backup.');
     if (d.registeredTags.some(row => !farms.has(row.farmId))) throw new Error('Fazenda ausente no backup.');
   } else if (doc.scope !== 'legacy') throw new Error('Tipo de backup não reconhecido.');
   return doc;

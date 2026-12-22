@@ -1,5 +1,14 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-21 — Cadastro de tags com lista de animais
+
+- Modos Sem planilha e Com planilha, com importação de brincos e lotes em CSV/Excel e prévia antes de salvar.
+- Confirmação explícita de novos brincos fora da lista, preservando a tag para correção e as proteções contra duplicidade.
+- Progresso da lista original separado dos novos animais, lote discreto, busca por lote e lista de animais ainda sem tag.
+- Importação opcional em fazendas já existentes sem substituir vínculos ou listas previamente importadas.
+- Lista/lotes incluídos nos backups locais/protegidos e recuperação independente, com compatibilidade com cadastros anteriores.
+- Leitores, estrelas, últimos cadastros, auditorias e formatos de exportação preservados.
+
 ## 2026-12-14 — CSV no padrão de importação
 
 - Exportação de Novas tags com escolha entre Excel existente e CSV no modelo fornecido.

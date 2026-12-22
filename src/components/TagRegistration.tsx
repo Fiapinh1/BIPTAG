@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import type { HHR5000Reader } from '../hooks/useHHR5000';
-import type { RegisteredTag, RegistrationFarm } from '../types/registration';
-import { createRegistrationFarm, deleteRegisteredTag, deleteRegistrationFarm, registrationTagError, saveRegisteredTag } from '../services/tag-registration';
+import type { RegisteredTag, RegistrationFarm, RegistrationNewAnimalConfirmation } from '../types/registration';
+import { createRegistrationFarm, deleteRegisteredTag, deleteRegistrationFarm, registrationTagError, saveRegisteredTag, RegistrationAnimalNotListedError } from '../services/tag-registration';
 import { RegistrationExport } from './RegistrationExport';
 import { isWebNfcSupported, startNfcReader } from '../services/nfc';
 import { describeReaderError } from '../services/reader-access';
@@ -25,6 +25,9 @@ import type {ProfileAvatarOption} from '../config/avatars';
 import {RegistrationAnimalWatches, RegistrationWatchFound} from './RegistrationAnimalWatches';
 import {getAnimalWatch} from '../services/animal-watches';
 import type {AnimalWatch} from '../types/domain';
+import {RegistrationRosterFile} from './RegistrationRosterFile';
+import {RegistrationRosterSummary, RegistrationRosterList, RegistrationAnimalMatch, RegistrationNewAnimal} from './RegistrationRoster';
+import type {RegistrationRosterPreview} from '../services/registration-roster';
 
 export function RegistrationDirectory({ onOpen, onDelete, busy }: {
   onOpen: (id: string) => void;
@@ -62,14 +65,17 @@ export function TagRegistration(props: Props) {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [withRoster, setWithRoster] = useState(false);
+  const [rosterPreview, setRosterPreview] = useState<RegistrationRosterPreview | null>(null);
+  const [readingRoster, setReadingRoster] = useState(false);
   const deleteBusy = useRef(false);
   const farms = useLiveQuery(() => db.registrationFarms.orderBy('updatedAt').reverse().toArray(), [], []);
   const farm = useLiveQuery(async () => props.farmId ? await db.registrationFarms.get(props.farmId) : undefined, [props.farmId]);
 
   async function openFarm() {
-    if (creating || deleteBusy.current) return;
+    if (creating || deleteBusy.current || readingRoster || (withRoster && !rosterPreview)) return;
     setCreating(true); setError('');
-    try { props.onSelectFarm((await createRegistrationFarm(name)).id); }
+    try { props.onSelectFarm((await createRegistrationFarm(name, withRoster ? rosterPreview!.roster : undefined)).id); }
     catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível criar a fazenda. Tente novamente.'); }
     finally { setCreating(false); }
   }
@@ -90,7 +96,7 @@ export function TagRegistration(props: Props) {
     <div className="registration-setup__hero">
       <ProfileIllustration avatar={props.avatar} variant="registration" />
       <div className="registration-setup__hero-copy">
-        <div className="registration-setup__eyebrow"><span className="eyebrow">CADASTRO INICIAL</span><ContextHelp title="Como funciona o cadastro"><p>Escolha a fazenda e vincule a tag ao brinco do animal. Não precisa importar uma planilha.</p><p>Os dados ficam neste aparelho, mesmo sem internet. Exporte a planilha para compartilhar ou usar no sistema da fazenda.</p></ContextHelp></div>
+        <div className="registration-setup__eyebrow"><span className="eyebrow">CADASTRO INICIAL</span><ContextHelp title="Como funciona o cadastro"><p>Escolha a fazenda e cadastre com ou sem planilha. Com planilha, importe os brincos e lotes; os vínculos de tags são feitos no campo.</p><p>Os dados ficam neste aparelho, mesmo sem internet. Exporte a planilha para compartilhar ou usar no sistema da fazenda.</p></ContextHelp></div>
         <h1><span>Novas tags,</span> direto no campo.</h1>
       </div>
     </div>
@@ -98,8 +104,10 @@ export function TagRegistration(props: Props) {
       <label htmlFor="registration-farm"><FarmIcon size={22} />Em qual fazenda?</label>
       <input id="registration-farm" className="text-input" placeholder="Nome da fazenda" value={name} maxLength={100} required disabled={creating || deleting} list="registration-farm-names" onChange={(event) => setName(event.target.value)} />
       <datalist id="registration-farm-names">{[...new Set(props.farmNames)].map((item) => <option value={item} key={item} />)}</datalist>
+      <div className="registration-roster-mode" role="group" aria-label="Modo de cadastro"><button type="button" aria-pressed={!withRoster} disabled={creating || deleting || readingRoster} onClick={() => setWithRoster(false)}>Sem planilha</button><button type="button" aria-pressed={withRoster} disabled={creating || deleting || readingRoster} onClick={() => setWithRoster(true)}>Com planilha</button></div>
+      {withRoster && <RegistrationRosterFile value={rosterPreview} disabled={creating || deleting} onChange={setRosterPreview} onBusyChange={setReadingRoster} />}
       {error && <p className="registration-error" role="alert">{error}</p>}
-      <button className="button button--primary button--full" disabled={creating || deleting || !name.trim()}>{creating ? 'Preparando…' : 'Começar cadastro'}<ChevronRightIcon size={18} /></button>
+      <button className="button button--primary button--full" disabled={creating || deleting || readingRoster || !name.trim() || (withRoster && !rosterPreview)}>{creating ? 'Preparando…' : 'Começar cadastro'}<ChevronRightIcon size={18} /></button>
     </form>
     {deleteError && <p className="registration-error" role="alert">{deleteError}</p>}
     {farms.length > 0 && <RegistrationDirectory onOpen={props.onSelectFarm} onDelete={(item, count) => void removeFarm(item, count)} busy={creating || deleting} />}
@@ -135,13 +143,15 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const [correctionTag, setCorrectionTag] = useState('');
   const [watchManagerOpen, setWatchManagerOpen] = useState(false);
   const [watchAlert, setWatchAlert] = useState<{watch: AnimalWatch; record: RegisteredTag} | null>(null);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [newAnimal, setNewAnimal] = useState<{confirmation: RegistrationNewAnimalConfirmation; tagNumber: string; correction: boolean} | null>(null);
   const animalInput = useRef<HTMLInputElement>(null);
   const tagInput = useRef<HTMLInputElement>(null);
   const nfcAttempt = useRef<AbortController | null>(null);
   const stopNfc = useRef<(() => void) | null>(null);
   const savingRef = useRef(false);
   const latest = useRef({ mode, draft, records, tab, editing, readerOpen, watchDialog: false });
-  latest.current = { mode, draft, records, tab, editing, readerOpen, watchDialog: watchManagerOpen || Boolean(watchAlert) };
+  latest.current = { mode, draft, records, tab, editing, readerOpen, watchDialog: watchManagerOpen || Boolean(watchAlert || newAnimal) || rosterOpen };
 
   function changeDraft(next: Draft) {
     latest.current.draft = next;
@@ -199,19 +209,24 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     }
   }
 
-  async function save() {
+  async function save(newAnimalConfirmation?: RegistrationNewAnimalConfirmation) {
     if (savingRef.current) return;
     savingRef.current = true; setSaving(true); setError('');
     try {
       const nextDraft = {...latest.current.draft};
       const watch = await getAnimalWatch(farm.name, nextDraft.animal);
-      const record = await saveRegisteredTag({ farmId: farm.id, ...nextDraft });
+      const record = await saveRegisteredTag({ farmId: farm.id, ...nextDraft, newAnimalConfirmation });
+      setNewAnimal(null);
       changeDraft({ ...emptyDraft }); setSaved(record); setNotice('');
       if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record}); feedbackWarning();}
       else feedbackCorrect();
       if (mode === 'manual') tagInput.current?.focus({ preventScroll: true });
       else animalInput.current?.blur();
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível salvar. Seus dados continuam na tela.'); feedbackWarning(); }
+    } catch (err) {
+      if (err instanceof RegistrationAnimalNotListedError) {latest.current.watchDialog = true; setNewAnimal({confirmation: {animal: err.animal, importedAt: err.importedAt}, tagNumber: latest.current.draft.tagNumber, correction: false});}
+      else {setNewAnimal(null); setError(err instanceof Error ? err.message : 'Não foi possível salvar. Seus dados continuam na tela.');}
+      feedbackWarning();
+    }
     finally { savingRef.current = false; setSaving(false); }
   }
 
@@ -220,19 +235,23 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     changeDraft({ ...emptyDraft }); setError(''); setNotice('');
   }
 
-  async function saveCorrection() {
+  async function saveCorrection(newAnimalConfirmation?: RegistrationNewAnimalConfirmation) {
     if (!editing || savingRef.current) return;
     // Lock reader events and repeated taps while the confirmation is open.
     savingRef.current = true; setSaving(true); setError('');
     try {
-      if (!await confirm('Confirmar correção?', `Vínculo atual: tag ${editing.tagNumber}, animal ${editing.animal}. Novo vínculo: tag ${correctionTag.trim()}, animal ${correctionAnimal.trim()}.`)) return;
+      if (!newAnimalConfirmation && !await confirm('Confirmar correção?', `Vínculo atual: tag ${editing.tagNumber}, animal ${editing.animal}. Novo vínculo: tag ${correctionTag.trim()}, animal ${correctionAnimal.trim()}.`)) return;
       const watch = await getAnimalWatch(farm.name, correctionAnimal);
       const corrected = await saveRegisteredTag({ farmId: farm.id, tagNumber: correctionTag, animal: correctionAnimal, source: editing.source,
-        correction: { id: editing.id, expectedUpdatedAt: editing.updatedAt } });
+        correction: { id: editing.id, expectedUpdatedAt: editing.updatedAt }, newAnimalConfirmation });
+      setNewAnimal(null);
       if (saved?.id === corrected.id) setSaved(corrected);
       setEditing(null); setNotice('Vínculo corrigido e salvo neste aparelho.');
       if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record: corrected}); feedbackWarning();}
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível corrigir o vínculo.'); }
+    } catch (err) {
+      if (err instanceof RegistrationAnimalNotListedError) {latest.current.watchDialog = true; setNewAnimal({confirmation: {animal: err.animal, importedAt: err.importedAt}, tagNumber: correctionTag.trim(), correction: true});}
+      else {setNewAnimal(null); setError(err instanceof Error ? err.message : 'Não foi possível corrigir o vínculo.');}
+    }
     finally { savingRef.current = false; setSaving(false); }
   }
 
@@ -251,6 +270,14 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const filtered = records.filter((item) => item.tagNumber.includes(query.trim()) || item.animal.includes(query.trim()));
   const recent = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
   function openCorrection(record: RegisteredTag) {latest.current.editing = record; setError(''); setEditing(record); setCorrectionAnimal(record.animal); setCorrectionTag(record.tagNumber);}
+  async function addRosterAnimal(animal: string) {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    try {
+      if (latest.current.draft.animal && latest.current.draft.animal !== animal && !await confirm('Trocar o brinco em preenchimento?', `A tag atual será mantida. Deseja informar o brinco ${animal}?`)) return;
+      changeDraft({...latest.current.draft, animal}); setSaved(null); setError(''); setNotice(''); setTab('register');
+    } finally {savingRef.current = false;}
+  }
   const manualEntry = mode === 'manual' && (!draft.tagNumber || draft.source === 'manual');
   const draftPattern = draft.source === 'manual' ? farm.manualTagPattern : undefined;
   const correctionInvalid = editing && correctionTag !== editing.tagNumber ? registrationTagError(correctionTag, editing.source === 'manual' ? farm.manualTagPattern : undefined) : null;
@@ -273,10 +300,11 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     </div>}
     </div>
     <div className="registration-body">
+      <RegistrationRosterSummary farm={farm} records={records} adding={adding} disabled={saving || Boolean(editing || watchAlert || newAnimal)} onOpenChange={open => {latest.current.watchDialog = open; setRosterOpen(open);}} onShowList={() => setTab('list')} />
       {tab === 'register' ? <>
         {mode === 'choose' ? <>
           <RegistrationReadModePicker onSelect={(next) => { setMode(next); setError(''); setNotice(''); scrollPageToTop(); }} />
-          <div className="registration-picker-help"><TagIcon size={17} /><span>Uma tag, um animal. Sem planilha.</span><ContextHelp title="Vincular uma tag"><p>Leia ou digite a SmartTag, confira o brinco no animal e toque em Salvar e adicionar próximo.</p><p>Cada vínculo confirmado fica salvo neste aparelho. Você pode continuar mesmo sem internet. Na aba Cadastros, consulte, corrija ou exporte os vínculos.</p></ContextHelp></div>
+          <div className="registration-picker-help"><TagIcon size={17} /><span>{farm.animalRoster ? 'Uma tag, um animal. Lista carregada.' : 'Uma tag, um animal. Sem planilha.'}</span><ContextHelp title="Vincular uma tag"><p>Leia ou digite a SmartTag, confira o brinco no animal e toque em Salvar e adicionar próximo.</p><p>Cada vínculo confirmado fica salvo neste aparelho. Você pode continuar mesmo sem internet. Na aba Cadastros, consulte, corrija ou exporte os vínculos.</p></ContextHelp></div>
         </> : <>
         <div className="registration-method-toolbar">
           <span>{mode === 'manual' ? 'CADASTRO MANUAL' : mode === 'phone' ? 'CADASTRO PELO TELEFONE' : 'CADASTRO COM BASTÃO'}</span>
@@ -298,6 +326,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
           </>}
           <div className="registration-field-heading"><span>2</span><label htmlFor="new-registration-animal">Número do brinco</label><ContextHelp title="Vincular ao animal"><p>Confira o número do brinco no animal antes de salvar. Você pode informá-lo antes ou depois de ler a tag.</p><p>O vínculo só é registrado ao tocar em Salvar e adicionar próximo. Enquanto houver um vínculo em preenchimento, outra leitura não substitui a tag atual. Para trocar a forma de leitura, salve ou limpe o vínculo.</p></ContextHelp></div>
           <input ref={animalInput} id="new-registration-animal" className="text-input registration-animal-input" placeholder="Ex.: 751" inputMode="numeric" pattern="[0-9]+" maxLength={30} autoComplete="off" required value={draft.animal} disabled={saving} onChange={(event) => { changeDraft({ ...draft, animal: event.target.value.replace(/[^0-9]/g, '') }); setError(''); }} />
+          <RegistrationAnimalMatch farm={farm} animal={draft.animal} />
           {error && !currentNfcError && <p className="registration-error" role="alert">{error}</p>}
           {pendingNfcAlert && <div className="registration-error" role="alert"><strong>{pendingNfcAlert.title}</strong><span> {pendingNfcAlert.message}</span></div>}
           {notice && <p className="registration-notice" role="status">{notice}</p>}
@@ -308,10 +337,10 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
         </>}
         {recent.length > 0 && <section className="registration-recent" aria-label="Últimos cadastros"><div className="registration-recent__heading"><h2>Últimos cadastros</h2><ContextHelp title="Corrigir sem sair do lançamento"><p>Os três últimos vínculos adicionados aparecem aqui. Toque em Corrigir para ajustar a tag ou o brinco sem sair desta tela. O preenchimento da próxima tag é preservado.</p></ContextHelp></div><ul>{recent.map(record => <li key={record.id}><button type="button" className="registration-recent__edit" disabled={saving} onClick={() => openCorrection(record)} aria-label={`Corrigir cadastro do animal ${record.animal}`}><CowIcon size={18} /><span><strong>Brinco {record.animal}</strong><small>{record.tagNumber}</small></span><span>Corrigir<ChevronRightIcon size={15} /></span></button></li>)}</ul></section>}
       </> : <>
-        <div className="registration-list-heading"><div><h2>Animais cadastrados</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Excel mantém a planilha de cadastros. CSV segue o modelo de importação: escolha TAG1, TAG2 ou TAG3 antes de baixar. O brinco vai em Animal number; os demais campos ficam vazios.</p><p>A exportação inclui todos os vínculos desta fazenda, mesmo com uma busca ativa. A importação é feita pelo sistema da fazenda.</p></ContextHelp><RegistrationExport farm={farm} records={records} disabled={saving} /></div></div>
-        <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder="Buscar tag ou animal" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+        <div className="registration-list-heading"><div><h2>{farm.animalRoster ? 'Animais da fazenda' : 'Animais cadastrados'}</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Excel mantém a planilha de cadastros. CSV segue o modelo de importação: escolha TAG1, TAG2 ou TAG3 antes de baixar. O brinco vai em Animal number; os demais campos ficam vazios.</p><p>A exportação inclui todos os vínculos desta fazenda, mesmo com uma busca ativa. A importação é feita pelo sistema da fazenda.</p></ContextHelp><RegistrationExport farm={farm} records={records} disabled={saving} /></div></div>
+        <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder={farm.animalRoster ? 'Buscar brinco, tag ou lote' : 'Buscar tag ou animal'} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {error && <p className="registration-error" role="alert">{error}</p>}{notice && <p className="registration-success" role="status">{notice}</p>}
-        {filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>
+        {farm.animalRoster ? <RegistrationRosterList farm={farm} records={records} query={query} disabled={saving} onAdd={animal => void addRosterAnimal(animal)} onCorrect={openCorrection} onDelete={record => void removeRecord(record)} /> : filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>
           <span className="registration-record-animal"><CowIcon size={20} /><span><small>ANIMAL</small><strong>{record.animal}</strong></span></span>
           <div className="registration-record-actions"><button disabled={saving} onClick={() => openCorrection(record)}>Corrigir</button><button disabled={saving} onClick={() => void removeRecord(record)} aria-label={`Excluir vínculo do animal ${record.animal}`} title="Excluir vínculo"><TrashIcon size={18} /></button></div>
           <div className="registration-record-tag"><TagIcon size={16} /><span>{record.tagNumber}</span></div><small className="registration-record-date">{new Date(record.createdAt).toLocaleString('pt-BR')}{record.corrections.length > 0 ? ' · Corrigido' : ''}</small>
@@ -322,9 +351,11 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
       <div className="app-modal__header"><h2 id="registration-correction-title">Corrigir vínculo</h2><button type="button" className="app-modal__close" disabled={saving} aria-label="Fechar correção" onClick={() => { setEditing(null); setError(''); }}>×</button></div>
       <label htmlFor="registration-correction-tag">Número correto da SmartTag</label><input id="registration-correction-tag" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionTag} required disabled={saving} onChange={(event) => setCorrectionTag(event.target.value.replace(/[^0-9]/g, ''))} />
       <label htmlFor="registration-correction-animal">Número correto do brinco</label><input autoFocus id="registration-correction-animal" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionAnimal} required disabled={saving} onChange={(event) => setCorrectionAnimal(event.target.value.replace(/[^0-9]/g, ''))} />
+      <RegistrationAnimalMatch farm={farm} animal={correctionAnimal} />
       {error && <p className="registration-error" role="alert">{error}</p>}
       <button className="button button--primary button--full" disabled={saving || Boolean(correctionInvalid) || !correctionAnimal.trim() || (correctionAnimal.trim() === editing.animal && correctionTag === editing.tagNumber)}>{saving ? 'Salvando…' : 'Salvar correção'}</button>
     </form></div>}
     {watchAlert && <RegistrationWatchFound watch={watchAlert.watch} record={watchAlert.record} onDismiss={() => setWatchAlert(null)} onCorrect={() => {const record = watchAlert.record; setWatchAlert(null); openCorrection(record);}} />}
+    {newAnimal && <RegistrationNewAnimal confirmation={newAnimal.confirmation} tagNumber={newAnimal.tagNumber} busy={saving} onConfirm={() => {if (newAnimal.correction) void saveCorrection(newAnimal.confirmation); else void save(newAnimal.confirmation);}} onCorrect={() => {const correcting = newAnimal.correction; setNewAnimal(null); window.requestAnimationFrame(() => {if (correcting) document.getElementById('registration-correction-animal')?.focus(); else animalInput.current?.focus();});}} />}
   </section>;
 }

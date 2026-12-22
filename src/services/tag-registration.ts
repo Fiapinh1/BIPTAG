@@ -1,23 +1,48 @@
 import { db, newId } from '../db/db';
-import type { RegisteredTag, RegistrationFarm } from '../types/registration';
+import type { RegisteredTag, RegistrationFarm, RegistrationRoster, RegistrationNewAnimalConfirmation } from '../types/registration';
 import type { SmartTagPattern } from '../types/domain';
 import { DEFAULT_MANUAL_PATTERN } from './registration-pattern';
+import {isRegistrationRoster} from './registration-roster';
+
+export class RegistrationAnimalNotListedError extends Error {
+  constructor(readonly animal: string, readonly importedAt: string) {
+    super('Brinco não está na listagem. Confirme o novo animal ou corrija o brinco.');
+  }
+}
 
 export function registrationFarmKey(name: string) {
   return name.trim().replace(/\s+/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 }
 
-export async function createRegistrationFarm(name: string): Promise<RegistrationFarm> {
+export async function createRegistrationFarm(name: string, animalRoster?: RegistrationRoster): Promise<RegistrationFarm> {
   const clean = name.trim().replace(/\s+/g, ' ');
   if (!clean || clean.length > 100) throw new Error('Informe um nome de fazenda com até 100 caracteres.');
+  if (animalRoster !== undefined && !isRegistrationRoster(animalRoster)) throw new Error('Lista de animais inválida. Importe o arquivo novamente.');
   return db.transaction('rw', db.registrationFarms, async () => {
     const nameKey = registrationFarmKey(clean);
     const existing = await db.registrationFarms.where('nameKey').equals(nameKey).first();
-    if (existing) return existing;
+    if (existing) {
+      if (!animalRoster) return existing;
+      if (existing.animalRoster) throw new Error('Esta fazenda já possui uma lista de animais. Abra o cadastro salvo para continuar.');
+      const updated = {...existing, animalRoster, updatedAt: new Date(Math.max(Date.now(), Date.parse(existing.updatedAt) + 1)).toISOString()};
+      await db.registrationFarms.put(updated);
+      return updated;
+    }
     const now = new Date().toISOString();
     const farm: RegistrationFarm = { id: newId('farm'), name: clean, nameKey, createdAt: now, updatedAt: now };
+    if (animalRoster) farm.animalRoster = animalRoster;
     await db.registrationFarms.add(farm);
     return farm;
+  });
+}
+
+export async function attachRegistrationRoster(farmId: string, expectedUpdatedAt: string, animalRoster: RegistrationRoster) {
+  if (!isRegistrationRoster(animalRoster)) throw new Error('Lista de animais inválida. Importe o arquivo novamente.');
+  return db.transaction('rw', db.registrationFarms, async () => {
+    const farm = await db.registrationFarms.get(farmId);
+    if (!farm || farm.updatedAt !== expectedUpdatedAt) throw new Error('Este cadastro mudou. Reabra a importação antes de continuar.');
+    if (farm.animalRoster) throw new Error('Esta fazenda já possui uma lista de animais.');
+    await db.registrationFarms.update(farmId, {animalRoster, updatedAt: new Date(Math.max(Date.now(), Date.parse(farm.updatedAt) + 1)).toISOString()});
   });
 }
 
@@ -34,6 +59,7 @@ export async function saveRegisteredTag(input: {
   animal: string;
   source: RegisteredTag['source'];
   correction?: { id: string; expectedUpdatedAt: string };
+  newAnimalConfirmation?: RegistrationNewAnimalConfirmation;
 }) {
   const tagNumber = input.tagNumber.trim();
   const animal = input.animal.trim();
@@ -58,6 +84,10 @@ export async function saveRegisteredTag(input: {
     }
     const conflict = await db.registeredTags.where('[farmId+animal]').equals([input.farmId, animal]).first();
     if (conflict && conflict.id !== previous?.id) throw new Error(`O animal ${animal} já tem a tag ${conflict.tagNumber}. Confira o vínculo antes de continuar.`);
+    if (farm.animalRoster && !farm.animalRoster.animals.some(item => item.animal === animal) && !conflict
+      && (input.newAnimalConfirmation?.animal !== animal || input.newAnimalConfirmation.importedAt !== farm.animalRoster.importedAt)) {
+      throw new RegistrationAnimalNotListedError(animal, farm.animalRoster.importedAt);
+    }
     const now = new Date(Math.max(Date.now(), previous ? Date.parse(previous.updatedAt) + 1 : 0)).toISOString();
     const record: RegisteredTag = {
       id: previous?.id ?? newId('registration'), farmId: input.farmId, tagNumber, animal,
