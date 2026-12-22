@@ -6,6 +6,7 @@ export interface RegistrationRosterPreview {
   roster: RegistrationRoster;
   duplicateRows: number;
   rowsWithTags: number;
+  issues: {row: number; animal: string; reason: string}[];
 }
 
 function header(value: string) {
@@ -36,22 +37,34 @@ export async function parseRegistrationRoster(file: File): Promise<RegistrationR
   const lotColumns = headers.flatMap((name, index) => ['pen', 'lote', 'grupo'].includes(name) ? [index] : []);
   if (lotColumns.length > 1) throw new Error('Há mais de uma coluna de lote. Mantenha Pen, Lote ou Grupo.');
   const tagColumns = headers.flatMap((name, index) => ['tag 1', 'tag 2', 'tag 3', 'tag1', 'tag2', 'tag3', 'numero de tag', 'smarttag'].includes(name) ? [index] : []);
-  const animals = new Map<string, RegistrationRosterAnimal>();
+  const groups = new Map<string, {animal: string; lot: string | null; rows: number[]; tagRows: number; conflict: boolean}>();
+  const issues: RegistrationRosterPreview['issues'] = [];
+  const rowOffset = sheet['!ref'] ? XLSX.utils.decode_range(sheet['!ref']).s.r : 0;
   let duplicateRows = 0; let rowsWithTags = 0;
   for (let index = headerRow + 1; index < rows.length; index++) {
     const row = rows[index];
     if (!row.some(cell => String(cell).trim())) continue;
     const animal = String(row[animalColumns[0]] ?? '').trim();
-    if (!/^\d{1,30}$/.test(animal)) throw new Error(`Linha ${index + 1}: informe um brinco numérico com até 30 dígitos.`);
+    const rowNumber = rowOffset + index + 1;
+    if (!/^\d{1,30}$/.test(animal)) {
+      issues.push({row: rowNumber, animal, reason: animal ? 'Use somente números, com até 30 dígitos.' : 'Brinco vazio.'});
+      continue;
+    }
     const lot = lotColumns.length ? String(row[lotColumns[0]] ?? '').trim() || null : null;
-    const existing = animals.get(animal);
-    if (existing && existing.lot !== lot) throw new Error(`O brinco ${animal} aparece em lotes diferentes. Corrija a lista antes de importar.`);
-    if (existing) duplicateRows++;
-    else animals.set(animal, {animal, lot});
-    if (tagColumns.some(column => String(row[column] ?? '').trim())) rowsWithTags++;
+    const tagRows = tagColumns.some(column => String(row[column] ?? '').trim()) ? 1 : 0;
+    const existing = groups.get(animal);
+    if (existing) {existing.conflict ||= existing.lot !== lot; existing.rows.push(rowNumber); existing.tagRows += tagRows;}
+    else groups.set(animal, {animal, lot, rows: [rowNumber], tagRows, conflict: false});
   }
-  if (!animals.size) throw new Error('Nenhum brinco encontrado na lista.');
-  return {roster: {sourceFileName: file.name?.trim() || 'Lista de animais', importedAt: new Date().toISOString(), animals: [...animals.values()]}, duplicateRows, rowsWithTags};
+  const animals: RegistrationRosterAnimal[] = [];
+  for (const group of groups.values()) {
+    if (group.conflict) {
+      for (const row of group.rows) issues.push({row, animal: group.animal, reason: 'Brinco repetido em lotes diferentes.'});
+    } else {animals.push({animal: group.animal, lot: group.lot}); duplicateRows += group.rows.length - 1; rowsWithTags += group.tagRows;}
+  }
+  if (!animals.length && !issues.length) throw new Error('Nenhum brinco encontrado na lista.');
+  issues.sort((a, b) => a.row - b.row);
+  return {roster: {sourceFileName: file.name?.trim() || 'Lista de animais', importedAt: new Date().toISOString(), animals}, duplicateRows, rowsWithTags, issues};
 }
 
 export function registrationRosterProgress(roster: RegistrationRoster, records: RegisteredTag[]) {

@@ -1,5 +1,13 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-22 — Importação somente das linhas válidas
+
+- Prévia com contagem de animais válidos e linhas com erro, número da linha e motivo.
+- Opção explícita Ignorar erros e continuar; brincos com letras, vazios ou fora do limite não são aceitos.
+- Ocorrências de brinco em lotes diferentes excluídas da seleção válida, sem atribuição automática de lote.
+- Nenhuma importação quando todos os brincos são inválidos; nova confirmação ao trocar de arquivo.
+- Cabeçalhos inválidos continuam bloqueando a leitura; revisão funciona no novo cadastro e em fazendas existentes.
+
 ## 2026-12-21 — Compatibilidade da lista de animais no celular
 
 - Leitura de CSV/Excel pelo conteúdo, preservando arquivos com extensão ou MIME alterados no compartilhamento.

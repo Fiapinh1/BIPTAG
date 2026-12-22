@@ -70,9 +70,6 @@ describe('lista de brincos para primeiro cadastro', () => {
   });
 
   it.each([
-    ['Animal number,Pen\n13,Lote 1\n13,Lote 2', 'lotes diferentes'],
-    ['Animal number,Pen\n13,Lote 1\nabc,Lote 2', 'Linha 3'],
-    ['Animal number,Pen\n,Lote 1', 'Linha 2'],
     ['Pen\nLote 1', 'Coluna de brinco'],
     ['Animal number,Brinco\n13,150', 'mais de uma coluna de brinco'],
     ['Animal number,Pen,Lote\n13,1,2', 'mais de uma coluna de lote'],
@@ -81,6 +78,45 @@ describe('lista de brincos para primeiro cadastro', () => {
   ])('rejects an ambiguous or invalid list without partially importing: %s', async (source, message) => {
     await expect(parseRegistrationRoster(csv(source))).rejects.toThrow(message);
     expect(await db.registrationFarms.count()).toBe(0);
+  });
+
+  it('previews all row errors and keeps only numeric ears, without coercing letters into numbers or writing a farm', async () => {
+    const preview = await parseRegistrationRoster(csv('Animal number,Pen\n00013,Lote 1\nabc,Lote 2\n,Lote 2\n12A,Lote 2\n1234567890123456789012345678901,Lote 2\n150,Pré Parto\n'));
+    expect(preview.roster.animals).toEqual([{animal: '00013', lot: 'Lote 1'}, {animal: '150', lot: 'Pré Parto'}]);
+    expect(preview.issues).toEqual([
+      {row: 3, animal: 'abc', reason: 'Use somente números, com até 30 dígitos.'},
+      {row: 4, animal: '', reason: 'Brinco vazio.'},
+      {row: 5, animal: '12A', reason: 'Use somente números, com até 30 dígitos.'},
+      {row: 6, animal: '1234567890123456789012345678901', reason: 'Use somente números, com até 30 dígitos.'}
+    ]);
+    expect(await db.registrationFarms.count()).toBe(0);
+    expect(await db.registeredTags.count()).toBe(0);
+  });
+
+  it('excludes every occurrence of an ear with conflicting lots while retaining unrelated valid animals', async () => {
+    const preview = await parseRegistrationRoster(csv('Animal number,Pen\n13,Lote 1\n13,Lote 2\n150,Pré Parto\n13,Lote 1\n150,Pré Parto\n'));
+    expect(preview.roster.animals).toEqual([{animal: '150', lot: 'Pré Parto'}]);
+    expect(preview.issues.map(issue => issue.row)).toEqual([2, 3, 5]);
+    expect(preview.issues.every(issue => issue.animal === '13' && issue.reason.includes('lotes diferentes'))).toBe(true);
+    expect(preview.duplicateRows).toBe(1);
+  });
+
+  it('reports all-invalid rows without enabling an empty or invalid roster to be saved', async () => {
+    const preview = await parseRegistrationRoster(csv('Animal number,Pen\nABC,1\n,1\n'));
+    expect(preview.roster.animals).toEqual([]);
+    expect(preview.issues).toHaveLength(2);
+    await expect(createRegistrationFarm('Vazia', preview.roster)).rejects.toThrow('Lista de animais inválida');
+    expect(await db.registrationFarms.count()).toBe(0);
+  });
+
+  it('uses the original Excel row numbers even when the table starts below row one and has gaps', async () => {
+    const book = XLSX.utils.book_new(); const sheet: XLSX.WorkSheet = {};
+    XLSX.utils.sheet_add_aoa(sheet, [['Animal number', 'Pen'], ['13', '1'], [], ['abc', '2']], {origin: 'B5'});
+    XLSX.utils.book_append_sheet(book, sheet, 'Animais');
+    const buffer = XLSX.write(book, {type: 'array', bookType: 'xlsx'});
+    const preview = await parseRegistrationRoster({name: 'Animais.xlsx', arrayBuffer: async () => buffer} as File);
+    expect(preview.roster.animals).toEqual([{animal: '13', lot: '1'}]);
+    expect(preview.issues).toEqual([{row: 8, animal: 'abc', reason: 'Use somente números, com até 30 dígitos.'}]);
   });
 
   it('creates a farm with an independent list, without creating tags or an audit', async () => {

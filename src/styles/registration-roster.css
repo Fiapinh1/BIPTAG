@@ -18,6 +18,16 @@
 .registration-roster-file__pick:focus-within { outline: 2px solid #278123; outline-offset: 2px; }
 .registration-roster-file__preview { display: flex; align-items: center; gap: 7px; color: #3B6245; font-size: 12px; }
 .registration-roster-file__note { margin: 0; color: #856126; font-size: 12px; line-height: 1.5; }
+.registration-roster-review { display: grid; gap: 10px; min-width: 0; padding: 13px; border: 1px solid #E9D3A6; border-radius: 13px; color: #77531E; background: #FFF8EA; font-size: 12px; line-height: 1.5; }
+.registration-roster-review > p { margin: 0; }
+.registration-roster-review .button { min-height: 44px; padding: 10px; font-size: 12px; }
+.registration-roster-review__replace { min-height: 44px; padding: 8px; border: 1px solid #E9D3A6; border-radius: 10px; color: #77531E; background: #FFFFFF; font: inherit; font-weight: 650; cursor: pointer; }
+.registration-roster-issues { min-width: 0; color: #77531E; font-size: 12px; }
+.registration-roster-issues > summary { min-height: 44px; padding: 11px 0; cursor: pointer; }
+.registration-roster-issues > ul { display: grid; gap: 9px; max-height: 180px; margin: 0; padding: 0 4px 0 0; overflow: auto; list-style: none; }
+.registration-roster-issues li { display: grid; gap: 3px; padding-top: 8px; border-top: 1px solid #E9D3A6; overflow-wrap: anywhere; }
+.registration-roster-issues li > strong { font-size: 12px; }
+.registration-roster-ignored { color: #77531E; font-size: 11px; }
 .registration-roster-progress { min-width: 0; padding: 1px 0 5px; }
 .registration-roster-progress > div { display: flex; align-items: center; gap: 8px; }
 .registration-roster-progress > div > button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0; border: 0; color: #60726A; background: none; font: inherit; font-size: 12px; cursor: pointer; }

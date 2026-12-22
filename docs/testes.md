@@ -27,6 +27,8 @@ O cadastro com lista usa o modelo fornecido de 62 animais/quatro lotes e também
 
 Os testes de arquivos compartilhados cobrem Excel real com nome CSV, nomes sem extensão/com sufixo, XLS antigo, CSV chamado XLSX, UTF-8/Windows-1252/UTF-16 LE e BE, acentos, zeros iniciais e identificadores longos. Confira no navegador móvel o arquivo selecionado disponível até terminar a leitura, a alternativa FileReader, nova seleção do mesmo arquivo após erro e a distinção entre falha de acesso, conteúdo ilegível e colunas inválidas. Esses casos simulam o seletor; não substituem a verificação de um arquivo específico salvo pelo WhatsApp/Excel em aparelho físico.
 
+A revisão de linhas inválidas cobre mistura de brincos válidos, letras, campos vazios e excesso de dígitos; exclusão de todas as ocorrências com lotes conflitantes; lista inteiramente inválida e numeração original em tabela Excel deslocada/com linhas vazias. No navegador, confirme que criar/anexar a lista só é liberado após **Ignorar erros e continuar**, trocar arquivo reinicia a confirmação, os erros podem ser consultados e somente os válidos são persistidos, também offline. A escolha Sem planilha continua independente dessa revisão.
+
 ## Recuperação e dois aparelhos
 
 Os testes unitários de backup cobrem envio interrompido, leitura/correção durante um envio, confirmação incorreta ou tardia, fila após reabertura, troca de conta, retorno a uma versão já confirmada, conteúdo danificado, 1.201 registros, restauração independente, lixeira sem exclusão remota e reversão completa de um arquivo cuja última entrada falha. Os testes de migração cobrem bancos já preenchidos nas versões 7 e 8.
