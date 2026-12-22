@@ -1,5 +1,12 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-21 — Compatibilidade da lista de animais no celular
+
+- Leitura de CSV/Excel pelo conteúdo, preservando arquivos com extensão ou MIME alterados no compartilhamento.
+- Decodificação de texto UTF-8, Windows-1252 e UTF-16 com BOM, mantendo acentos e identificadores.
+- Seleção de arquivo preservada até a conclusão da leitura e alternativa FileReader para navegadores sem arrayBuffer.
+- Mensagens distintas para falha de acesso/conteúdo e orientações de cópia local na ajuda, sem alterar as regras do cadastro.
+
 ## 2026-12-21 — Download do modelo de brincos
 
 - Atalho Baixar modelo junto ao seletor da lista, no novo cadastro e em fazendas existentes.

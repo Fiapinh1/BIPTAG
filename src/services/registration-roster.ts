@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import type {RegisteredTag, RegistrationRoster, RegistrationRosterAnimal} from '../types/registration';
+import {readRegistrationWorkbook} from './registration-file';
 
 export interface RegistrationRosterPreview {
   roster: RegistrationRoster;
@@ -23,18 +24,7 @@ export function isRegistrationRoster(value: unknown): value is RegistrationRoste
 }
 
 export async function parseRegistrationRoster(file: File): Promise<RegistrationRosterPreview> {
-  const buffer = await file.arrayBuffer();
-  let book: XLSX.WorkBook;
-  try {
-    if (/\.csv$/i.test(file.name)) {
-      let source: string;
-      try {source = new TextDecoder('utf-8', {fatal: true}).decode(buffer);}
-      catch {source = new TextDecoder('windows-1252').decode(buffer);}
-      book = XLSX.read(source.replace(/^\uFEFF/, ''), {type: 'string', raw: true});
-    } else if (/\.xlsx?$/i.test(file.name)) {
-      book = XLSX.read(buffer, {type: 'array', cellDates: false});
-    } else throw new Error('Formato não suportado.');
-  } catch {throw new Error('Não foi possível ler a lista. Selecione um arquivo CSV ou Excel (.xlsx ou .xls).');}
+  const book = await readRegistrationWorkbook(file);
   const sheet = book.Sheets[book.SheetNames[0]];
   if (!sheet) throw new Error('A planilha não possui uma aba legível.');
   const rows = XLSX.utils.sheet_to_json<string[]>(sheet, {header: 1, defval: '', raw: false, blankrows: true});
@@ -61,7 +51,7 @@ export async function parseRegistrationRoster(file: File): Promise<RegistrationR
     if (tagColumns.some(column => String(row[column] ?? '').trim())) rowsWithTags++;
   }
   if (!animals.size) throw new Error('Nenhum brinco encontrado na lista.');
-  return {roster: {sourceFileName: file.name, importedAt: new Date().toISOString(), animals: [...animals.values()]}, duplicateRows, rowsWithTags};
+  return {roster: {sourceFileName: file.name?.trim() || 'Lista de animais', importedAt: new Date().toISOString(), animals: [...animals.values()]}, duplicateRows, rowsWithTags};
 }
 
 export function registrationRosterProgress(roster: RegistrationRoster, records: RegisteredTag[]) {
