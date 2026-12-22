@@ -1,5 +1,12 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-22 — Renomear fazenda no cadastro de tags
+
+- Lápis na lista Cadastros de tags para editar o nome de uma fazenda, com salvar/cancelar e proteção contra duplicidade.
+- Mantidos identificador, vínculos, histórico, lista/lotes, padrão manual e rascunho da próxima tag.
+- Avisos de brincos acompanham o novo nome em cópias independentes, preservando os usados por auditorias anteriores.
+- Gravação atômica, proteção contra edição concorrente e conflitos de avisos, funcionamento offline e backups existentes.
+
 ## 2026-12-22 — Importação somente das linhas válidas
 
 - Prévia com contagem de animais válidos e linhas com erro, número da linha e motivo.

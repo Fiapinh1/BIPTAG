@@ -304,3 +304,7 @@ export function ClockIcon({ size = 22, ...props }: IconProps) {
 export function CalendarIcon({ size = 22, ...props }: IconProps) {
   return <svg {...base(size)} {...props}><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18" /></svg>;
 }
+
+export function PencilIcon({size = 22, ...props}: IconProps) {
+  return <svg {...base(size)} {...props}><path d="m16 3 5 5M4 15l12-12a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L9 20l-6 1zM4 15l5 5" /></svg>;
+}

@@ -25,6 +25,10 @@ O padrão manual permite definir prefixo e total de dígitos. O campo não corta
 
 Cada fazenda permite um vínculo por tag e por animal. Esses cadastros ficam no aparelho e não criam uma auditoria nem ocorrências de conferência. A exportação apresenta os vínculos registrados; não faz o cadastro automaticamente no Nedap.
 
+Na lista **Cadastros de tags**, o lápis ao lado da fazenda abre **Renomear fazenda**. O novo nome tem até 100 caracteres e não pode coincidir com outro cadastro, desconsiderando acentos, maiúsculas e espaços repetidos. **Salvar nome** mantém o identificador da fazenda, vínculos/histórico, lista/lotes, padrão manual e rascunho; **Cancelar** não grava alterações. Mudanças feitas em outra tela durante a edição exigem reabrir o formulário, evitando sobrescrita.
+
+Os avisos de brincos são copiados para o novo nome com seus estados e observações. Os originais são preservados, pois também podem ser usados por auditorias com o nome anterior; as auditorias não são renomeadas. Avisos equivalentes já existentes no destino são reaproveitados; um aviso diferente para o mesmo brinco impede a alteração e pede outro nome, sem sobrescrever informações. Nome e cópias dos avisos são gravados na mesma transação. A mudança funciona offline, entra nos backups existentes e aparece nos nomes dos arquivos exportados.
+
 ### Cadastro com lista de animais
 
 **Com planilha** aceita CSV ou Excel (`.xlsx`/`.xls`), usando como referência o [modelo de brincos fornecido](arquivo/Modelo%20Brinco%20Cadastro.csv). O brinco pode estar em `Animal number`, `Animal`, `Brinco`, `Número do brinco` ou `Número do animal`; o lote opcional em `Pen`, `Lote` ou `Grupo`. Brincos são identificadores numéricos de até 30 dígitos e preservam zeros iniciais. O lote mostrado pertence ao animal informado, sem inferir o lote dos próximos animais.

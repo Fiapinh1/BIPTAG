@@ -9,7 +9,7 @@ import { isWebNfcSupported, startNfcReader } from '../services/nfc';
 import { describeReaderError } from '../services/reader-access';
 import { feedbackCorrect, feedbackWarning } from '../services/feedback';
 import { scrollPageToTop } from '../services/page-scroll';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, FarmIcon, KeyboardIcon, PlusIcon, SearchIcon, SwapIcon, TagIcon, TrashIcon } from '../icons/Icons';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, CowIcon, FarmIcon, KeyboardIcon, PencilIcon, PlusIcon, SearchIcon, SwapIcon, TagIcon, TrashIcon } from '../icons/Icons';
 import { HHR5000Connector } from './HHR5000Connector';
 import { RegistrationManualTag } from './RegistrationManualTag';
 import { ContextHelp } from './ContextHelp';
@@ -28,6 +28,7 @@ import type {AnimalWatch} from '../types/domain';
 import {RegistrationRosterFile} from './RegistrationRosterFile';
 import {RegistrationRosterSummary, RegistrationRosterList, RegistrationAnimalMatch, RegistrationNewAnimal} from './RegistrationRoster';
 import type {RegistrationRosterPreview} from '../services/registration-roster';
+import {RegistrationFarmRename} from './RegistrationFarmRename';
 
 export function RegistrationDirectory({ onOpen, onDelete, busy }: {
   onOpen: (id: string) => void;
@@ -36,14 +37,16 @@ export function RegistrationDirectory({ onOpen, onDelete, busy }: {
 }) {
   const farms = useLiveQuery(() => db.registrationFarms.orderBy('updatedAt').reverse().toArray(), [], []);
   const tags = useLiveQuery(() => db.registeredTags.toArray(), [], []);
+  const [renaming, setRenaming] = useState<RegistrationFarm | null>(null);
   const countByFarm = new Map<string, number>();
   tags.forEach((tag) => countByFarm.set(tag.farmId, (countByFarm.get(tag.farmId) ?? 0) + 1));
   if (!farms.length) return null;
   return <section className="registration-directory" aria-labelledby="registration-directory-title">
-    <div className="registration-section-heading"><h2 id="registration-directory-title">Cadastros de tags</h2><ContextHelp title="Cadastros salvos"><p>Abra a fazenda para continuar. Use a lixeira para excluir o cadastro da fazenda e seus vínculos.</p></ContextHelp></div>
+    <div className="registration-section-heading"><h2 id="registration-directory-title">Cadastros de tags</h2><ContextHelp title="Cadastros salvos"><p>Abra a fazenda para continuar. Use o lápis para renomear ou a lixeira para excluir o cadastro da fazenda e seus vínculos.</p></ContextHelp></div>
     <ul>{farms.map((farm) => <li key={farm.id}><button className="registration-farm-open" disabled={busy} onClick={() => onOpen(farm.id)}>
       <span className="registration-farm-icon"><TagIcon /></span><span><strong>{farm.name}</strong><small>{countByFarm.get(farm.id) ?? 0} {(countByFarm.get(farm.id) ?? 0) === 1 ? 'animal cadastrado' : 'animais cadastrados'}</small></span><ChevronRightIcon />
-    </button><button className="registration-farm-delete" disabled={busy} onClick={() => onDelete(farm, countByFarm.get(farm.id) ?? 0)} aria-label={`Excluir cadastro de ${farm.name}`} title="Excluir cadastro"><TrashIcon size={19} /></button></li>)}</ul>
+    </button><button type="button" className="registration-farm-rename" disabled={busy} aria-label={`Renomear fazenda ${farm.name}`} aria-haspopup="dialog" title="Renomear fazenda" onClick={() => setRenaming(farm)}><PencilIcon size={18} /></button><button className="registration-farm-delete" disabled={busy} onClick={() => onDelete(farm, countByFarm.get(farm.id) ?? 0)} aria-label={`Excluir cadastro de ${farm.name}`} title="Excluir cadastro"><TrashIcon size={19} /></button></li>)}</ul>
+    {renaming && <RegistrationFarmRename farm={renaming} onClose={() => setRenaming(null)} />}
   </section>;
 }
 

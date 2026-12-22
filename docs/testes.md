@@ -29,6 +29,8 @@ Os testes de arquivos compartilhados cobrem Excel real com nome CSV, nomes sem e
 
 A revisão de linhas inválidas cobre mistura de brincos válidos, letras, campos vazios e excesso de dígitos; exclusão de todas as ocorrências com lotes conflitantes; lista inteiramente inválida e numeração original em tabela Excel deslocada/com linhas vazias. No navegador, confirme que criar/anexar a lista só é liberado após **Ignorar erros e continuar**, trocar arquivo reinicia a confirmação, os erros podem ser consultados e somente os válidos são persistidos, também offline. A escolha Sem planilha continua independente dessa revisão.
 
+A renomeação do cadastro inicial verifica manutenção de IDs, lista/lotes, padrão manual e histórico, nome normalizado/duplicado/inválido, revisão antiga, edições concorrentes e rollback se a cópia das estrelas falhar. Avisos ativos/encontrados acompanham o novo nome sem retirar os originais usados por auditorias, e conflitos no destino não sobrescrevem observações/estados. No navegador, confira lápis/cancelamento, erro de duplicidade, preservação do próximo rascunho e alerta da estrela após renomear, exportação com nome atualizado e persistência offline em 320/390/768 px.
+
 ## Recuperação e dois aparelhos
 
 Os testes unitários de backup cobrem envio interrompido, leitura/correção durante um envio, confirmação incorreta ou tardia, fila após reabertura, troca de conta, retorno a uma versão já confirmada, conteúdo danificado, 1.201 registros, restauração independente, lixeira sem exclusão remota e reversão completa de um arquivo cuja última entrada falha. Os testes de migração cobrem bancos já preenchidos nas versões 7 e 8.

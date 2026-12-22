@@ -1,6 +1,6 @@
 import { db, newId } from '../db/db';
 import type { RegisteredTag, RegistrationFarm, RegistrationRoster, RegistrationNewAnimalConfirmation } from '../types/registration';
-import type { SmartTagPattern } from '../types/domain';
+import type { AnimalWatch, SmartTagPattern } from '../types/domain';
 import { DEFAULT_MANUAL_PATTERN } from './registration-pattern';
 import {isRegistrationRoster} from './registration-roster';
 
@@ -43,6 +43,36 @@ export async function attachRegistrationRoster(farmId: string, expectedUpdatedAt
     if (!farm || farm.updatedAt !== expectedUpdatedAt) throw new Error('Este cadastro mudou. Reabra a importação antes de continuar.');
     if (farm.animalRoster) throw new Error('Esta fazenda já possui uma lista de animais.');
     await db.registrationFarms.update(farmId, {animalRoster, updatedAt: new Date(Math.max(Date.now(), Date.parse(farm.updatedAt) + 1)).toISOString()});
+  });
+}
+
+export async function renameRegistrationFarm(input: {id: string; expectedUpdatedAt: string; name: string}): Promise<RegistrationFarm> {
+  const name = input.name.trim().replace(/\s+/g, ' ');
+  if (!name || name.length > 100) throw new Error('Informe um nome de fazenda com até 100 caracteres.');
+  const nameKey = registrationFarmKey(name);
+  return db.transaction('rw', db.registrationFarms, db.animalWatches, async () => {
+    const farm = await db.registrationFarms.get(input.id);
+    if (!farm || farm.updatedAt !== input.expectedUpdatedAt) throw new Error('Esta fazenda mudou. Feche e abra novamente a opção de renomear.');
+    const duplicate = await db.registrationFarms.where('nameKey').equals(nameKey).first();
+    if (duplicate && duplicate.id !== farm.id) throw new Error('Já existe uma fazenda cadastrada com esse nome. Escolha outro nome.');
+    if (name === farm.name) return farm;
+    const updatedAt = new Date(Math.max(Date.now(), Date.parse(farm.updatedAt) + 1)).toISOString();
+    const copies: AnimalWatch[] = [];
+    if (nameKey !== farm.nameKey) {
+      // Watches are shared by farm name with audits. Keep originals for those audits,
+      // and carry independent copies to the new registration name without overwrites.
+      const watches = await db.animalWatches.where('farmKey').equals(farm.nameKey).toArray();
+      for (const watch of watches) {
+        const target = await db.animalWatches.where('[farmKey+animal]').equals([nameKey, watch.animal]).first();
+        if (target) {
+          if (target.note !== watch.note || target.status !== watch.status || target.foundAt !== watch.foundAt) throw new Error(`Já existe um aviso diferente para o brinco ${watch.animal} nesse nome de fazenda. Escolha outro nome para preservar os dois avisos.`);
+        } else copies.push({...watch, id: newId('animal_watch'), farmKey: nameKey, farmName: name, updatedAt});
+      }
+    }
+    const renamed = {...farm, name, nameKey, updatedAt};
+    await db.registrationFarms.put(renamed);
+    if (copies.length) await db.animalWatches.bulkAdd(copies);
+    return renamed;
   });
 }
 
