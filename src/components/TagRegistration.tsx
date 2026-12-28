@@ -22,9 +22,9 @@ import { NfcReaderIcon } from './NfcReaderIcon';
 import { nfcFeedback } from '../presentation/nfc-feedback';
 import {ProfileIllustration} from './ProfileIllustration';
 import type {ProfileAvatarOption} from '../config/avatars';
-import {RegistrationAnimalWatches, RegistrationWatchFound} from './RegistrationAnimalWatches';
-import {getAnimalWatch} from '../services/animal-watches';
-import type {AnimalWatch} from '../types/domain';
+import {RegistrationAnimalWatches, RegistrationWatchNotice} from './RegistrationAnimalWatches';
+import {animalFarmKey, getAnimalWatch} from '../services/animal-watches';
+import {animalWatchConfirmationKey, isActiveAnimalWatch, preventsCollar} from '../services/animal-watch-purpose';
 import {RegistrationRosterFile} from './RegistrationRosterFile';
 import {RegistrationRosterSummary, RegistrationRosterList, RegistrationAnimalMatch, RegistrationNewAnimal} from './RegistrationRoster';
 import type {RegistrationRosterPreview} from '../services/registration-roster';
@@ -130,6 +130,7 @@ function restoreDraft(id: string): Draft {
 
 function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, confirm, confirmDelete }: Props & { farm: RegistrationFarm }) {
   const records = useLiveQuery(() => db.registeredTags.where('farmId').equals(farm.id).sortBy('updatedAt').then((items) => items.reverse()), [farm.id], []);
+  const watches = useLiveQuery(() => db.animalWatches.where('farmKey').equals(animalFarmKey(farm.name)).toArray(), [farm.name], []);
   const [tab, setTab] = useState<'register' | 'list'>('register');
   const [draft, setDraft] = useState<Draft>(() => restoreDraft(farm.id));
   const [mode, setMode] = useState<RegistrationReadMode>(() => draft.tagNumber || draft.animal ? draft.source === 'nfc' ? 'phone' : draft.source : 'choose');
@@ -145,7 +146,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const [correctionAnimal, setCorrectionAnimal] = useState('');
   const [correctionTag, setCorrectionTag] = useState('');
   const [watchManagerOpen, setWatchManagerOpen] = useState(false);
-  const [watchAlert, setWatchAlert] = useState<{watch: AnimalWatch; record: RegisteredTag} | null>(null);
+  const [acknowledgedWatch, setAcknowledgedWatch] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [newAnimal, setNewAnimal] = useState<{confirmation: RegistrationNewAnimalConfirmation; tagNumber: string; correction: boolean} | null>(null);
   const animalInput = useRef<HTMLInputElement>(null);
@@ -154,9 +155,10 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const stopNfc = useRef<(() => void) | null>(null);
   const savingRef = useRef(false);
   const latest = useRef({ mode, draft, records, tab, editing, readerOpen, watchDialog: false });
-  latest.current = { mode, draft, records, tab, editing, readerOpen, watchDialog: watchManagerOpen || Boolean(watchAlert || newAnimal) || rosterOpen };
+  latest.current = { mode, draft, records, tab, editing, readerOpen, watchDialog: watchManagerOpen || Boolean(newAnimal) || rosterOpen };
 
   function changeDraft(next: Draft) {
+    if (next.animal !== latest.current.draft.animal || next.tagNumber !== latest.current.draft.tagNumber) setAcknowledgedWatch(null);
     latest.current.draft = next;
     setDraft(next);
     try {
@@ -218,11 +220,11 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     try {
       const nextDraft = {...latest.current.draft};
       const watch = await getAnimalWatch(farm.name, nextDraft.animal);
+      if (isActiveAnimalWatch(watch) && !preventsCollar(watch) && watch && acknowledgedWatch !== animalWatchConfirmationKey(watch, nextDraft.tagNumber)) throw new Error('Confirme o aviso do animal procurado antes de salvar.');
       const record = await saveRegisteredTag({ farmId: farm.id, ...nextDraft, newAnimalConfirmation });
       setNewAnimal(null);
       changeDraft({ ...emptyDraft }); setSaved(record); setNotice('');
-      if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record}); feedbackWarning();}
-      else feedbackCorrect();
+      feedbackCorrect();
       if (mode === 'manual') tagInput.current?.focus({ preventScroll: true });
       else animalInput.current?.blur();
     } catch (err) {
@@ -238,19 +240,25 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     changeDraft({ ...emptyDraft }); setError(''); setNotice('');
   }
 
+  function otherAnimal() {
+    changeDraft({...latest.current.draft, animal: ''}); setError(''); setNotice('');
+    animalInput.current?.focus({preventScroll: true});
+  }
+
   async function saveCorrection(newAnimalConfirmation?: RegistrationNewAnimalConfirmation) {
     if (!editing || savingRef.current) return;
     // Lock reader events and repeated taps while the confirmation is open.
     savingRef.current = true; setSaving(true); setError('');
     try {
-      if (!newAnimalConfirmation && !await confirm('Confirmar correção?', `Vínculo atual: tag ${editing.tagNumber}, animal ${editing.animal}. Novo vínculo: tag ${correctionTag.trim()}, animal ${correctionAnimal.trim()}.`)) return;
       const watch = await getAnimalWatch(farm.name, correctionAnimal);
+      if (preventsCollar(watch)) throw new Error(`Brinco ${correctionAnimal}: não colocar colar. Informe outro brinco ou altere a marcação na estrela.`);
+      if (isActiveAnimalWatch(watch) && watch && acknowledgedWatch !== animalWatchConfirmationKey(watch, correctionTag)) throw new Error('Confirme o aviso do animal procurado antes de salvar.');
+      if (!newAnimalConfirmation && !await confirm('Confirmar correção?', `Vínculo atual: tag ${editing.tagNumber}, animal ${editing.animal}. Novo vínculo: tag ${correctionTag.trim()}, animal ${correctionAnimal.trim()}.`)) return;
       const corrected = await saveRegisteredTag({ farmId: farm.id, tagNumber: correctionTag, animal: correctionAnimal, source: editing.source,
         correction: { id: editing.id, expectedUpdatedAt: editing.updatedAt }, newAnimalConfirmation });
       setNewAnimal(null);
       if (saved?.id === corrected.id) setSaved(corrected);
       setEditing(null); setNotice('Vínculo corrigido e salvo neste aparelho.');
-      if (watch?.status === 'looking') {latest.current.watchDialog = true; setWatchAlert({watch, record: corrected}); feedbackWarning();}
     } catch (err) {
       if (err instanceof RegistrationAnimalNotListedError) {latest.current.watchDialog = true; setNewAnimal({confirmation: {animal: err.animal, importedAt: err.importedAt}, tagNumber: correctionTag.trim(), correction: true});}
       else {setNewAnimal(null); setError(err instanceof Error ? err.message : 'Não foi possível corrigir o vínculo.');}
@@ -272,7 +280,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
 
   const filtered = records.filter((item) => item.tagNumber.includes(query.trim()) || item.animal.includes(query.trim()));
   const recent = [...records].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3);
-  function openCorrection(record: RegisteredTag) {latest.current.editing = record; setError(''); setEditing(record); setCorrectionAnimal(record.animal); setCorrectionTag(record.tagNumber);}
+  function openCorrection(record: RegisteredTag) {latest.current.editing = record; setError(''); setAcknowledgedWatch(null); setEditing(record); setCorrectionAnimal(record.animal); setCorrectionTag(record.tagNumber);}
   async function addRosterAnimal(animal: string) {
     if (savingRef.current) return;
     savingRef.current = true;
@@ -288,13 +296,19 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
   const currentNfcError = mode === 'phone' && error === nfcError ? error : '';
   const pendingNfcAlert = draft.tagNumber ? nfcFeedback(currentNfcError, nfc === 'on') : null;
   const adding = tab === 'register' && mode !== 'choose';
+  const draftWatch = watches.find(watch => watch.animal === draft.animal.trim() && isActiveAnimalWatch(watch));
+  const correctionWatch = watches.find(watch => watch.animal === correctionAnimal.trim() && isActiveAnimalWatch(watch));
+  const draftWatchAcknowledged = Boolean(draftWatch && acknowledgedWatch === animalWatchConfirmationKey(draftWatch, draft.tagNumber));
+  const correctionWatchAcknowledged = Boolean(correctionWatch && acknowledgedWatch === animalWatchConfirmationKey(correctionWatch, correctionTag));
+  const draftWatchBlocked = Boolean(draftWatch && (preventsCollar(draftWatch) || !draftWatchAcknowledged));
+  const correctionWatchBlocked = Boolean(correctionWatch && (preventsCollar(correctionWatch) || !correctionWatchAcknowledged));
   return <section className={`registration-workspace registration-workspace--${mode} ${adding ? 'is-adding' : ''}`}>
     <div className="registration-chrome">
     <header className="registration-header">
       <button className="registration-back" aria-label={adding ? 'Voltar aos cadastros' : 'Início'} onClick={adding ? () => { setTab('list'); setError(''); setNotice(''); } : onHome}><ArrowLeftIcon size={19} /><span>{adding ? 'Voltar' : 'Início'}</span></button>
       <div><span>{adding ? 'ADICIONAR TAG' : 'CADASTRO DE TAGS'}</span><h1>{farm.name}</h1></div>
       <div className="registration-header-tools"><span className="registration-count" aria-label={`${records.length} ${records.length === 1 ? 'animal cadastrado' : 'animais cadastrados'}`}><strong>{records.length}</strong><small>{records.length === 1 ? 'animal' : 'animais'}</small></span>
-        <RegistrationAnimalWatches farmName={farm.name} disabled={saving || Boolean(editing || watchAlert)} onOpenChange={open => {latest.current.watchDialog = open; setWatchManagerOpen(open);}} />
+        <RegistrationAnimalWatches farmName={farm.name} disabled={saving || Boolean(editing)} onOpenChange={open => {latest.current.watchDialog = open; setWatchManagerOpen(open);}} />
       </div>
     </header>
     {!adding && <div className="registration-tabs" role="group" aria-label="Páginas do cadastro">
@@ -303,7 +317,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     </div>}
     </div>
     <div className="registration-body">
-      <RegistrationRosterSummary farm={farm} records={records} adding={adding} disabled={saving || Boolean(editing || watchAlert || newAnimal)} onOpenChange={open => {latest.current.watchDialog = open; setRosterOpen(open);}} onShowList={() => setTab('list')} />
+      <RegistrationRosterSummary farm={farm} records={records} adding={adding} disabled={saving || Boolean(editing || newAnimal)} onOpenChange={open => {latest.current.watchDialog = open; setRosterOpen(open);}} onShowList={() => setTab('list')} />
       {tab === 'register' ? <>
         {mode === 'choose' ? <>
           <RegistrationReadModePicker onSelect={(next) => { setMode(next); setError(''); setNotice(''); scrollPageToTop(); }} />
@@ -330,11 +344,12 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
           <div className="registration-field-heading"><span>2</span><label htmlFor="new-registration-animal">Número do brinco</label><ContextHelp title="Vincular ao animal"><p>Confira o número do brinco no animal antes de salvar. Você pode informá-lo antes ou depois de ler a tag.</p><p>O vínculo só é registrado ao tocar em Salvar e adicionar próximo. Enquanto houver um vínculo em preenchimento, outra leitura não substitui a tag atual. Para trocar a forma de leitura, salve ou limpe o vínculo.</p></ContextHelp></div>
           <input ref={animalInput} id="new-registration-animal" className="text-input registration-animal-input" placeholder="Ex.: 751" inputMode="numeric" pattern="[0-9]+" maxLength={30} autoComplete="off" required value={draft.animal} disabled={saving} onChange={(event) => { changeDraft({ ...draft, animal: event.target.value.replace(/[^0-9]/g, '') }); setError(''); }} />
           <RegistrationAnimalMatch farm={farm} animal={draft.animal} />
+          {draftWatch && <RegistrationWatchNotice key={draftWatch.id} watch={draftWatch} acknowledged={draftWatchAcknowledged} disabled={saving} onAcknowledge={() => setAcknowledgedWatch(animalWatchConfirmationKey(draftWatch, draft.tagNumber))} onOtherAnimal={otherAnimal} />}
           {error && !currentNfcError && <p className="registration-error" role="alert">{error}</p>}
           {pendingNfcAlert && <div className="registration-error" role="alert"><strong>{pendingNfcAlert.title}</strong><span> {pendingNfcAlert.message}</span></div>}
           {notice && <p className="registration-notice" role="status">{notice}</p>}
           {!error && !notice && pendingReaderAlert && <div className="registration-error" role="alert"><strong>{pendingReaderAlert.title}</strong><span> {pendingReaderAlert.message}</span></div>}
-          <button className="button button--primary button--full registration-save" disabled={saving || Boolean(registrationTagError(draft.tagNumber, draftPattern)) || !draft.animal.trim()}><CheckIcon size={20} />{saving ? 'Salvando…' : 'Salvar e adicionar próximo'}</button>
+          <button className="button button--primary button--full registration-save" disabled={saving || draftWatchBlocked || Boolean(registrationTagError(draft.tagNumber, draftPattern)) || !draft.animal.trim()}><CheckIcon size={20} />{saving ? 'Salvando…' : 'Salvar e adicionar próximo'}</button>
           {(draft.tagNumber || draft.animal) && <button type="button" className="registration-text-button" disabled={saving} onClick={() => void clearDraft()}>Limpar leitura atual</button>}
         </form>
         </>}
@@ -343,7 +358,7 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
         <div className="registration-list-heading"><div><h2>{farm.animalRoster ? 'Animais da fazenda' : 'Animais cadastrados'}</h2><p>{records.length} {records.length === 1 ? 'vínculo' : 'vínculos'} nesta fazenda</p></div><div className="registration-list-tools"><ContextHelp title="Cadastros e exportação"><p>Use Corrigir para alterar um vínculo ou a lixeira para excluí-lo.</p><p>Excel mantém a planilha de cadastros. CSV segue o modelo de importação: escolha TAG1, TAG2 ou TAG3 antes de baixar. O brinco vai em Animal number; os demais campos ficam vazios.</p><p>A exportação inclui todos os vínculos desta fazenda, mesmo com uma busca ativa. A importação é feita pelo sistema da fazenda.</p></ContextHelp><RegistrationExport farm={farm} records={records} disabled={saving} /></div></div>
         <label className="registration-search"><SearchIcon size={19} /><input aria-label="Buscar tag ou animal cadastrado" type="search" placeholder={farm.animalRoster ? 'Buscar brinco, tag ou lote' : 'Buscar tag ou animal'} value={query} onChange={(event) => setQuery(event.target.value)} /></label>
         {error && <p className="registration-error" role="alert">{error}</p>}{notice && <p className="registration-success" role="status">{notice}</p>}
-        {farm.animalRoster ? <RegistrationRosterList farm={farm} records={records} query={query} disabled={saving} onAdd={animal => void addRosterAnimal(animal)} onCorrect={openCorrection} onDelete={record => void removeRecord(record)} /> : filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>
+        {farm.animalRoster ? <RegistrationRosterList farm={farm} records={records} watches={watches} query={query} disabled={saving} onAdd={animal => void addRosterAnimal(animal)} onCorrect={openCorrection} onDelete={record => void removeRecord(record)} /> : filtered.length ? <ul className="registration-records">{filtered.map((record) => <li key={record.id}>
           <span className="registration-record-animal"><CowIcon size={20} /><span><small>ANIMAL</small><strong>{record.animal}</strong></span></span>
           <div className="registration-record-actions"><button disabled={saving} onClick={() => openCorrection(record)}>Corrigir</button><button disabled={saving} onClick={() => void removeRecord(record)} aria-label={`Excluir vínculo do animal ${record.animal}`} title="Excluir vínculo"><TrashIcon size={18} /></button></div>
           <div className="registration-record-tag"><TagIcon size={16} /><span>{record.tagNumber}</span></div><small className="registration-record-date">{new Date(record.createdAt).toLocaleString('pt-BR')}{record.corrections.length > 0 ? ' · Corrigido' : ''}</small>
@@ -352,13 +367,13 @@ function RegistrationWorkspace({ farm, reader, bluetoothReadHandler, onHome, con
     </div>
     {editing && <div className="app-modal" role="dialog" aria-modal="true" aria-labelledby="registration-correction-title"><form className="app-modal__panel registration-correction" onSubmit={(event) => { event.preventDefault(); void saveCorrection(); }}>
       <div className="app-modal__header"><h2 id="registration-correction-title">Corrigir vínculo</h2><button type="button" className="app-modal__close" disabled={saving} aria-label="Fechar correção" onClick={() => { setEditing(null); setError(''); }}>×</button></div>
-      <label htmlFor="registration-correction-tag">Número correto da SmartTag</label><input id="registration-correction-tag" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionTag} required disabled={saving} onChange={(event) => setCorrectionTag(event.target.value.replace(/[^0-9]/g, ''))} />
-      <label htmlFor="registration-correction-animal">Número correto do brinco</label><input autoFocus id="registration-correction-animal" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionAnimal} required disabled={saving} onChange={(event) => setCorrectionAnimal(event.target.value.replace(/[^0-9]/g, ''))} />
+      <label htmlFor="registration-correction-tag">Número correto da SmartTag</label><input id="registration-correction-tag" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionTag} required disabled={saving} onChange={(event) => {setCorrectionTag(event.target.value.replace(/[^0-9]/g, '')); setAcknowledgedWatch(null); setError('');}} />
+      <label htmlFor="registration-correction-animal">Número correto do brinco</label><input autoFocus id="registration-correction-animal" className="text-input" inputMode="numeric" pattern="[0-9]+" maxLength={30} value={correctionAnimal} required disabled={saving} onChange={(event) => {setCorrectionAnimal(event.target.value.replace(/[^0-9]/g, '')); setAcknowledgedWatch(null); setError('');}} />
       <RegistrationAnimalMatch farm={farm} animal={correctionAnimal} />
+      {correctionWatch && <RegistrationWatchNotice key={correctionWatch.id} watch={correctionWatch} acknowledged={correctionWatchAcknowledged} disabled={saving} onAcknowledge={() => setAcknowledgedWatch(animalWatchConfirmationKey(correctionWatch, correctionTag))} onOtherAnimal={() => {setCorrectionAnimal(''); setAcknowledgedWatch(null); setError(''); document.getElementById('registration-correction-animal')?.focus();}} />}
       {error && <p className="registration-error" role="alert">{error}</p>}
-      <button className="button button--primary button--full" disabled={saving || Boolean(correctionInvalid) || !correctionAnimal.trim() || (correctionAnimal.trim() === editing.animal && correctionTag === editing.tagNumber)}>{saving ? 'Salvando…' : 'Salvar correção'}</button>
+      <button className="button button--primary button--full" disabled={saving || correctionWatchBlocked || Boolean(correctionInvalid) || !correctionAnimal.trim() || (correctionAnimal.trim() === editing.animal && correctionTag === editing.tagNumber)}>{saving ? 'Salvando…' : 'Salvar correção'}</button>
     </form></div>}
-    {watchAlert && <RegistrationWatchFound watch={watchAlert.watch} record={watchAlert.record} onDismiss={() => setWatchAlert(null)} onCorrect={() => {const record = watchAlert.record; setWatchAlert(null); openCorrection(record);}} />}
     {newAnimal && <RegistrationNewAnimal confirmation={newAnimal.confirmation} tagNumber={newAnimal.tagNumber} busy={saving} onConfirm={() => {if (newAnimal.correction) void saveCorrection(newAnimal.confirmation); else void save(newAnimal.confirmation);}} onCorrect={() => {const correcting = newAnimal.correction; setNewAnimal(null); window.requestAnimationFrame(() => {if (correcting) document.getElementById('registration-correction-animal')?.focus(); else animalInput.current?.focus();});}} />}
   </section>;
 }

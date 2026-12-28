@@ -80,6 +80,7 @@ export function validateDocument(input: unknown): BackupDocument {
   } else if (doc.scope === 'workspace') {
     const d = doc.data;
     if (![d.registrationFarms, d.registeredTags, d.animalWatches].every(rows)) throw new Error('Cadastros incompletos no backup.');
+    if (d.animalWatches.some(row => row.purpose !== undefined && row.purpose !== 'locate' && row.purpose !== 'no_collar')) throw new Error('Finalidade da marcação inválida no backup.');
     const farms = new Set(d.registrationFarms.map(row => row.id));
     if (d.registrationFarms.some(row => row.animalRoster !== undefined && !isRegistrationRoster(row.animalRoster))) throw new Error('Lista de animais incompleta ou inválida no backup.');
     if (d.registeredTags.some(row => !farms.has(row.farmId))) throw new Error('Fazenda ausente no backup.');
@@ -115,9 +116,15 @@ export async function restoreDocument(input: BackupDocument): Promise<string | n
       const id = newId('farm');
       let name = `${farm.name} (recuperado)`;
       let suffix = 2;
-      while (await db.registrationFarms.where('nameKey').equals(registrationFarmKey(name)).count()) name = `${farm.name} (recuperado ${suffix++})`;
-      await db.registrationFarms.add({...farm, id, name, nameKey: registrationFarmKey(name)});
+      while (await db.registrationFarms.where('nameKey').equals(registrationFarmKey(name)).count()
+        || await db.animalWatches.where('farmKey').equals(registrationFarmKey(name)).count()) name = `${farm.name} (recuperado ${suffix++})`;
+      const nameKey = registrationFarmKey(name);
+      await db.registrationFarms.add({...farm, id, name, nameKey});
       await db.registeredTags.bulkAdd(d.registeredTags.filter(tag => tag.farmId === farm.id).map(tag => ({...tag, id: newId('registered'), farmId: id})));
+      // Registration copies get an independent name. Carry their ear marks to
+      // that name as well, so a restored no-collar restriction stays effective.
+      await db.animalWatches.bulkAdd(d.animalWatches.filter(watch => watch.farmKey === farm.nameKey)
+        .map(watch => ({...watch, id: newId('watch'), farmKey: nameKey, farmName: name})));
     }
     for (const watch of d.animalWatches) {
       if (!await db.animalWatches.where('[farmKey+animal]').equals([watch.farmKey, watch.animal]).count()) await db.animalWatches.add({...watch, id: newId('watch')});

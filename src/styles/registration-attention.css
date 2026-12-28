@@ -16,7 +16,28 @@
 .registration-watch-manager__found > summary { min-height: 44px; padding: 12px 0; cursor: pointer; }
 .registration-watch-manager__found > button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; border-top: 1px solid #e4ebe5; color: #3b6245; background: none; font: inherit; text-align: left; }
 .registration-watch-manager__found > button > span { margin-left: auto; font-size: 10px; }
-.animal-watch-dialog p.registration-watch-receipt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 12px; color: #3b6245; font-size: 11px; overflow-wrap: anywhere; }
+.animal-watch-purpose { min-width: 0; margin: 2px 0; padding: 0; border: 0; }
+.animal-watch-purpose legend { margin-bottom: 7px; color: #3b6245; font-size: 12px; font-weight: 750; }
+.animal-watch-purpose > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.animal-watch-purpose label { position: relative; display: flex; min-width: 0; cursor: pointer; }
+.animal-watch-purpose input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.animal-watch-purpose label > span { display: grid; place-items: center; flex: 1; min-height: 46px; padding: 8px; border: 1px solid #dce5de; border-radius: 11px; color: #60726a; background: #f7f9f7; font-size: 12px; font-weight: 700; text-align: center; }
+.animal-watch-purpose input:checked + span { color: #146f19; border-color: #95c88c; background: #e8f5e5; }
+.animal-watch-purpose input:focus-visible + span { outline: 2px solid #278123; outline-offset: 2px; }
+.animal-watch-purpose:disabled { opacity: .65; }
+.animal-watch-purpose > p { margin-top: 7px; font-size: 11px; }
+.registration-watch-notice { display: grid; gap: 10px; min-width: 0; padding: 12px; border: 1px solid #c7ddbe; border-radius: 13px; color: #3b6245; background: #f0f8ec; }
+.registration-watch-notice.is-blocked { color: #885a14; border-color: #ead7b2; background: #fff7e8; }
+.registration-watch-notice__message { display: flex; align-items: flex-start; gap: 9px; }
+.registration-watch-notice__message > svg { flex-shrink: 0; margin-top: 2px; }
+.registration-watch-notice__message > div { min-width: 0; }
+.registration-watch-notice__message strong { font-size: 13px; overflow-wrap: anywhere; }
+.registration-watch-notice__message p { margin: 4px 0 0; color: inherit; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.registration-watch-notice__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.registration-watch-notice__actions > button { flex: 1 1 125px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px; border: 1px solid #c7ddbe; border-radius: 10px; color: #285b32; background: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.registration-watch-notice.is-blocked .registration-watch-notice__actions > button { color: #885a14; border-color: #ead7b2; }
+.registration-watch-notice button:focus-visible { outline: 2px solid #278123; outline-offset: 2px; }
+.registration-no-collar-label { justify-self: start; padding: 4px 8px; border-radius: 7px; color: #885a14; background: #fff2d9; font-size: 11px; font-weight: 700; }
 .registration-watch-manager button:focus-visible { outline: 2px solid #278123; outline-offset: 2px; }
 .registration-watch-trigger:focus-visible { outline: 2px solid #c8e9ba; outline-offset: 2px; }
 @media (max-width: 359px) { .registration-header-tools { gap: 5px; }.registration-watch-manager { padding: 16px; } }

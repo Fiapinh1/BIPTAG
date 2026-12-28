@@ -30,6 +30,10 @@ O conteúdo é uma versão completa restaurável, comprimida com gzip quando sup
 
 Uma leitura ou correção feita durante o envio não é marcada como protegida pela confirmação anterior. A fila só remove o item quando seu UUID ainda é o mesmo. Os campos históricos `syncStatus` não são modificados em massa e não são mais a indicação de backup para o usuário.
 
+As marcações de animais guardam a finalidade opcional `purpose`: `locate` (localizar) ou `no_collar` (não colocar colar). Ausência do campo mantém o comportamento antigo de localizar. A restrição de colar independe do estado de encontro e só muda por edição explícita da finalidade ou remoção. O cadastro inicial consulta essa marcação na mesma transação IndexedDB que grava o vínculo, preservando o vínculo anterior se uma correção for bloqueada. Não há migração de tabelas ou alteração do transporte Bluetooth/NFC.
+
+Os backups preservam a finalidade. Ao restaurar o conjunto de cadastros, a fazenda recuperada recebe cópias independentes de suas marcações sob o novo nome, além da conservação dos avisos originais usados em auditorias. Um nome de recuperação já usado por marcações é evitado, sem sobrescrever ou combinar restrições existentes.
+
 Sem internet, os dados e a fila ficam no aparelho. Ao voltar a conexão ou reabrir o app, o processamento tenta continuar. O indicador distingue envio, confirmação, pendência e falha. Confirmação de uma versão anterior não significa que alterações posteriores já chegaram ao servidor.
 
 A mensagem não ocupa uma faixa fixa. [BackupFeedback.tsx](../src/components/BackupFeedback.tsx) oferece um aviso flutuante de aproximadamente 3,5 segundos ao puxar para baixo no topo da área de conteúdo ou usar **Opções → Fazer backup agora**, na conferência. A ação reutiliza o envio manual versionado existente; não recarrega a página, não recebe backups e não substitui dados. O horário exibido vem dos comprovantes persistidos; sem comprovação não há mensagem de backup confirmado. Conferências posteriores continuam sujeitas à fila automática.

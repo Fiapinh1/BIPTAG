@@ -1,5 +1,13 @@
 # Histórico do BIPTAG Web
 
+## 2026-12-28 — Marcação antes do vínculo e animais sem colar
+
+- Escolha Localizar animal ou Não colocar colar na estrela, com observação opcional e compatibilidade das marcações anteriores.
+- Aviso junto ao brinco antes de salvar, inclusive em correções; procura confirmada antes do cadastro, sem aviso tardio após a gravação.
+- Restrição de colar verificada atomicamente na gravação local pelos três leitores, com ou sem planilha e sem liberação por confirmação de animal novo.
+- Informar outro brinco mantém a tag lida para o próximo animal; a lista identifica os brincos que não devem receber colar sem contá-los como cadastrados.
+- Finalidades mantidas ao renomear, nos backups e nas cópias independentes restauradas; marcas originais preservadas.
+
 ## 2026-12-22 — Renomear fazenda no cadastro de tags
 
 - Lápis na lista Cadastros de tags para editar o nome de uma fazenda, com salvar/cancelar e proteção contra duplicidade.

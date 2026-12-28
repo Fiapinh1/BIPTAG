@@ -144,8 +144,12 @@ describe('protected backups and independent restoration', () => {
     await db.animalWatches.add({id:'watch-1',farmKey:'coroada',farmName:'Coroada',animal:'1415',note:'medication',status:'looking',createdAt:now,updatedAt:now,foundAt:null});
     const workspace=await captureWorkspace();await captureBackupQueue(remote.userId);
     expect((await db.backupJobs.toArray())[0].scope).toBe('workspace');await restoreDocument(workspace);
-    expect(await db.registrationFarms.count()).toBe(2);expect(await db.registeredTags.count()).toBe(2);expect(await db.animalWatches.count()).toBe(1);
+    expect(await db.registrationFarms.count()).toBe(2);expect(await db.registeredTags.count()).toBe(2);expect(await db.animalWatches.count()).toBe(2);
     expect((await db.registrationFarms.get('farm-1'))?.name).toBe('Coroada');
+    const restored=(await db.registrationFarms.toArray()).find(farm=>farm.id!=='farm-1')!;
+    expect((await db.animalWatches.get('watch-1'))?.farmKey).toBe('coroada');
+    const copied=await db.animalWatches.where('[farmKey+animal]').equals([restored.nameKey,'1415']).first();
+    expect(copied?.note).toBe('medication');expect(copied?.id).not.toBe('watch-1');
   });
   it('exports a complete offline recovery file and rejects damage before restoring any entries', async () => {
     await seed(); const text=await exportDeviceBackup();const damaged=JSON.parse(text);damaged.entries[0].document.data.audit.farmName='altered';

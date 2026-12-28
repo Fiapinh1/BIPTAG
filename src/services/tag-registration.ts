@@ -3,6 +3,13 @@ import type { RegisteredTag, RegistrationFarm, RegistrationRoster, RegistrationN
 import type { AnimalWatch, SmartTagPattern } from '../types/domain';
 import { DEFAULT_MANUAL_PATTERN } from './registration-pattern';
 import {isRegistrationRoster} from './registration-roster';
+import {animalWatchPurpose, preventsCollar} from './animal-watch-purpose';
+
+export class RegistrationCollarBlockedError extends Error {
+  constructor(readonly animal: string) {
+    super(`Brinco ${animal}: não colocar colar. Informe outro brinco ou altere a marcação na estrela.`);
+  }
+}
 
 export class RegistrationAnimalNotListedError extends Error {
   constructor(readonly animal: string, readonly importedAt: string) {
@@ -65,7 +72,7 @@ export async function renameRegistrationFarm(input: {id: string; expectedUpdated
       for (const watch of watches) {
         const target = await db.animalWatches.where('[farmKey+animal]').equals([nameKey, watch.animal]).first();
         if (target) {
-          if (target.note !== watch.note || target.status !== watch.status || target.foundAt !== watch.foundAt) throw new Error(`Já existe um aviso diferente para o brinco ${watch.animal} nesse nome de fazenda. Escolha outro nome para preservar os dois avisos.`);
+          if (target.note !== watch.note || target.status !== watch.status || target.foundAt !== watch.foundAt || animalWatchPurpose(target) !== animalWatchPurpose(watch)) throw new Error(`Já existe um aviso diferente para o brinco ${watch.animal} nesse nome de fazenda. Escolha outro nome para preservar os dois avisos.`);
         } else copies.push({...watch, id: newId('animal_watch'), farmKey: nameKey, farmName: name, updatedAt});
       }
     }
@@ -94,9 +101,13 @@ export async function saveRegisteredTag(input: {
   const tagNumber = input.tagNumber.trim();
   const animal = input.animal.trim();
   if (!/^\d{1,30}$/.test(animal)) throw new Error('Informe o número do brinco com até 30 dígitos.');
-  return db.transaction('rw', db.registrationFarms, db.registeredTags, async () => {
+  return db.transaction('rw', db.registrationFarms, db.registeredTags, db.animalWatches, async () => {
     const farm = await db.registrationFarms.get(input.farmId);
     if (!farm) throw new Error('Selecione a fazenda antes de cadastrar.');
+    // Check the current restriction in the same transaction as the link. A stale
+    // screen, a fast Enter key or a roster confirmation must never bypass it.
+    const watch = await db.animalWatches.where('[farmKey+animal]').equals([farm.nameKey, animal]).first();
+    if (preventsCollar(watch)) throw new RegistrationCollarBlockedError(animal);
     const previous = input.correction ? await db.registeredTags.get(input.correction.id) : undefined;
     if (input.correction) {
       if (!previous || previous.farmId !== input.farmId || previous.updatedAt !== input.correction.expectedUpdatedAt) {

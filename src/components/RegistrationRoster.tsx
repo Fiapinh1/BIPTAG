@@ -5,6 +5,8 @@ import {registrationLotLabel, registrationRosterProgress, type RegistrationRoste
 import {CheckIcon, CowIcon, PlusIcon, SpreadsheetIcon, TagIcon, TrashIcon} from '../icons/Icons';
 import {RegistrationRosterFile} from './RegistrationRosterFile';
 import {ContextHelp} from './ContextHelp';
+import type {AnimalWatch} from '../types/domain';
+import {preventsCollar} from '../services/animal-watch-purpose';
 
 export function RegistrationRosterSummary({farm, records, adding, disabled, onOpenChange, onShowList}: {
   farm: RegistrationFarm; records: RegisteredTag[]; adding: boolean; disabled: boolean;
@@ -66,8 +68,8 @@ export function RegistrationNewAnimal({confirmation, tagNumber, busy, onConfirm,
   </dialog>;
 }
 
-export function RegistrationRosterList({farm, records, query, disabled, onAdd, onCorrect, onDelete}: {
-  farm: RegistrationFarm; records: RegisteredTag[]; query: string; disabled: boolean;
+export function RegistrationRosterList({farm, records, watches, query, disabled, onAdd, onCorrect, onDelete}: {
+  farm: RegistrationFarm; records: RegisteredTag[]; watches: AnimalWatch[]; query: string; disabled: boolean;
   onAdd: (animal: string) => void; onCorrect: (record: RegisteredTag) => void; onDelete: (record: RegisteredTag) => void;
 }) {
   const [filter, setFilter] = useState<'all' | 'pending'>('all');
@@ -80,12 +82,14 @@ export function RegistrationRosterList({farm, records, query, disabled, onAdd, o
   const term = query.trim().toLocaleLowerCase('pt-BR');
   const filtered = animals.filter(item => (filter === 'all' || !item.record) && (!term || item.animal.includes(term) || item.record?.tagNumber.includes(term) || item.lot?.toLocaleLowerCase('pt-BR').includes(term)));
   const pending = animals.filter(item => !item.record).length;
+  const excluded = new Set(watches.filter(preventsCollar).map(watch => watch.animal));
   return <>
     <div className="registration-roster-filters" role="group" aria-label="Filtrar animais"><button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todos <span>{animals.length}</span></button><button type="button" aria-pressed={filter === 'pending'} onClick={() => setFilter('pending')}>Sem tag <span>{pending}</span></button></div>
     {filtered.length ? <ul className="registration-records registration-roster-records">{filtered.map(item => <li key={item.animal}>
       <span className="registration-record-animal"><CowIcon size={20} /><span><small>{item.added ? 'NOVO ANIMAL' : 'ANIMAL'}</small><strong>{item.animal}</strong></span></span>
-      <div className="registration-record-actions">{item.record ? <><button type="button" disabled={disabled} onClick={() => onCorrect(item.record!)}>Corrigir</button><button type="button" disabled={disabled} onClick={() => onDelete(item.record!)} aria-label={`Excluir vínculo do animal ${item.animal}`}><TrashIcon size={18} /></button></> : <button type="button" disabled={disabled} onClick={() => onAdd(item.animal)} aria-label={`Cadastrar tag do animal ${item.animal}`}><PlusIcon size={17} />Tag</button>}</div>
+      <div className="registration-record-actions">{item.record ? <><button type="button" disabled={disabled} onClick={() => onCorrect(item.record!)}>Corrigir</button><button type="button" disabled={disabled} onClick={() => onDelete(item.record!)} aria-label={`Excluir vínculo do animal ${item.animal}`}><TrashIcon size={18} /></button></> : !excluded.has(item.animal) && <button type="button" disabled={disabled} onClick={() => onAdd(item.animal)} aria-label={`Cadastrar tag do animal ${item.animal}`}><PlusIcon size={17} />Tag</button>}</div>
       <div className={`registration-record-tag${item.record ? '' : ' is-pending'}`}><TagIcon size={16} /><span>{item.record?.tagNumber ?? 'Sem tag'}</span></div>
+      {excluded.has(item.animal) && <small className="registration-no-collar-label">Não colocar colar</small>}
       {item.lot && <small className="registration-roster-lot">{registrationLotLabel(item.lot)}</small>}
     </li>)}</ul> : <div className="registration-roster-empty"><CheckIcon size={24} /><p>{term ? 'Nenhum animal encontrado.' : 'Todos os animais da lista possuem tag.'}</p></div>}
   </>;

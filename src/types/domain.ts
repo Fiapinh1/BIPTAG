@@ -172,12 +172,16 @@ export interface KnownIssue {
   syncStatus: SyncStatus;
 }
 
+export type AnimalWatchPurpose = 'locate' | 'no_collar';
+
 export interface AnimalWatch {
   id: string;
   farmKey: string;
   farmName: string;
   animal: string;
   note: string | null;
+  /** Older marks without a purpose keep their original locate-animal behavior. */
+  purpose?: AnimalWatchPurpose;
   status: 'looking' | 'found';
   createdAt: string;
   updatedAt: string;
